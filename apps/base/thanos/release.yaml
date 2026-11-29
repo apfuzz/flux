@@ -35,12 +35,6 @@ spec:
       endpoints:
         static:
           - dns+kps-thanos-discovery.monitoring.svc.cluster.local:10901
-      resources:
-        requests:
-          cpu: 50m
-          memory: 128Mi
-        limits:
-          memory: 512Mi
       serviceMonitor:
         enabled: true
         labels:
@@ -50,12 +44,6 @@ spec:
       replicaCount: 1
       persistence:
         enabled: false
-      resources:
-        requests:
-          cpu: 50m
-          memory: 256Mi
-        limits:
-          memory: 1Gi
       serviceMonitor:
         enabled: true
         labels:
@@ -72,12 +60,6 @@ spec:
         - --consistency-delay=30m
       vpa:
         enabled: false
-      resources:
-        requests:
-          cpu: 100m
-          memory: 256Mi
-        limits:
-          memory: 2Gi
       serviceMonitor:
         enabled: true
         labels:

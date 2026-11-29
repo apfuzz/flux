@@ -10,79 +10,9 @@ spec:
       rules:
         kubeApiserverBurnrate: false
     alertmanager:
-      config:
-        route:
-          receiver: slack
       templateFiles:
-        slack.tmpl: |-
+        cluster.tmpl: |-
           {{ define "__alertmanager" }}fivealive{{ end }}
-
-          {{/* Alertmanager Silence link */}}
-          {{ define "__alert_silence_link" -}}
-            {{ .ExternalURL }}/#/silences/new?filter=%7B
-            {{- range .CommonLabels.SortedPairs -}}
-              {{- if ne .Name "alertname" -}}
-                {{- .Name }}%3D"{{- .Value -}}"%2C%20
-              {{- end -}}
-            {{- end -}}
-            alertname%3D"{{- .CommonLabels.alertname -}}"%7D
-          {{- end }}
-
-          {{/* Severity of the alert */}}
-          {{ define "__alert_severity" -}}
-            {{- if eq .CommonLabels.severity "critical" -}}
-              *Severity:* `Critical`
-            {{- else if eq .CommonLabels.severity "warning" -}}
-              *Severity:* `Warning`
-            {{- else if eq .CommonLabels.severity "info" -}}
-              *Severity:* `Info`
-            {{- else -}}
-              *Severity:* :question: {{ .CommonLabels.severity }}
-            {{- end }}
-          {{- end }}
-
-          {{/* Title of the Slack alert */}}
-          {{ define "slack.title" -}}
-            [{{ .Status | toUpper -}}
-            {{ if eq .Status "firing" }}:{{ .Alerts.Firing | len }}{{- end -}}
-            ] {{ .CommonLabels.alertname }}
-          {{- end }}
-
-          {{/* Color of Slack attachment (appears as line next to alert )*/}}
-          {{ define "slack.color" -}}
-            {{ if eq .Status "firing" -}}
-              {{ if eq .CommonLabels.severity "warning" -}}
-                  warning
-              {{- else if eq .CommonLabels.severity "critical" -}}
-                  danger
-              {{- else -}}
-                  #439FE0
-              {{- end -}}
-            {{ else -}}
-            good
-            {{- end }}
-          {{- end }}
-
-          {{/* The text to display in the alert */}}
-          {{ define "slack.text" -}}
-            {{ template "__alert_severity" . }}
-            {{- if (index .Alerts 0).Annotations.summary }}
-              {{- "\n" -}}
-              *Summary:* {{ (index .Alerts 0).Annotations.summary }}
-            {{- end }}
-            {{ range .Alerts }}
-              {{- if .Annotations.description }}
-                {{- "\n" -}}
-                {{ .Annotations.description }}
-                {{- "\n" -}}
-              {{- end }}
-              {{- if .Annotations.message }}
-                {{- "\n" -}}
-                {{ .Annotations.message }}
-                {{- "\n" -}}
-              {{- end }}
-            {{- end }}
-          {{- end }}
       route:
         main:
           hostnames:
@@ -107,7 +37,6 @@ spec:
         requests:
           memory: 512Mi
       persistence:
-        enabled: true
         existingClaim: kps-grafana
       sidecar:
         resources:
@@ -115,15 +44,6 @@ spec:
             memory: 256Mi
           requests:
             memory: 128Mi
-        dashboards:
-          enabled: true
-          folderAnnotation: grafana_folder
-          provider:
-            foldersFromFilesStructure: true
-        datasources:
-          url: http://thanos-query.monitoring.svc.cluster.local:9090
-          extraJsonData:
-            prometheusType: Thanos
     kubeEtcd:
       endpoints:
         - 10.0.101.101
@@ -144,19 +64,12 @@ spec:
             memory: 1Gi
         storageSpec:
           volumeClaimTemplate:
-            metadata:
-              name: prometheus-kps-prometheus-db
             spec:
               storageClassName: longhorn
-              accessModes: ["ReadWriteOnce"]
               resources:
                 requests:
                   storage: 100Gi
         thanos:
-          objectStorageConfig:
-            existingSecret:
-              name: aws-thanos
-              key: objstore.yml
           resources:
             requests:
               cpu: 50m
@@ -221,5 +134,3 @@ spec:
           #   static_configs:
           #     - targets:
           #         - coder.gangsterkitties.com
-      thanosService:
-        enabled: true

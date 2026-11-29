@@ -38,6 +38,18 @@ spec:
             - port: "8080"
               protocol: TCP
 
+    # Thanos Query store discovery (kps-thanos-discovery:10901, sidecar gRPC)
+    - fromEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: monitoring
+            k8s:app.kubernetes.io/name: thanos
+            k8s:app.kubernetes.io/instance: thanos
+            k8s:app.kubernetes.io/component: query
+      toPorts:
+        - ports:
+            - port: "10901"
+              protocol: TCP
+
     # Grafana datasource queries (kps-prometheus:9090)
     - fromEndpoints:
         - matchLabels:

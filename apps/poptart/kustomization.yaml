@@ -60,3 +60,21 @@ patches:
       kind: Provider
       name: slack-bot
       namespace: flux-system
+
+  # Thanos object storage prefix
+  - patch: |
+      - op: replace
+        path: /spec/target/template/data/objstore.yml
+        value: |
+          type: S3
+          prefix: poptart
+          config:
+            bucket: thanos-266798532288-us-east-1-an
+            endpoint: s3.us-east-1.amazonaws.com
+            region: us-east-1
+            access_key: "{{ .AWS_ACCESS_KEY_ID }}"
+            secret_key: "{{ .AWS_SECRET_ACCESS_KEY }}"
+    target:
+      kind: ExternalSecret
+      name: aws-thanos
+      namespace: monitoring

@@ -120,6 +120,10 @@ spec:
           folderAnnotation: grafana_folder
           provider:
             foldersFromFilesStructure: true
+        datasources:
+          url: http://thanos-query.monitoring.svc.cluster.local:9090
+          extraJsonData:
+            prometheusType: Thanos
     kubeEtcd:
       endpoints:
         - 10.0.101.101
@@ -148,6 +152,15 @@ spec:
               resources:
                 requests:
                   storage: 100Gi
+        thanos:
+          objectStorageConfig:
+            existingSecret:
+              name: aws-thanos
+              key: objstore.yml
+          resources:
+            requests:
+              cpu: 50m
+              memory: 128Mi
         secrets:
           - llama
         additionalScrapeConfigs:
@@ -208,3 +221,5 @@ spec:
           #   static_configs:
           #     - targets:
           #         - coder.gangsterkitties.com
+      thanosService:
+        enabled: true

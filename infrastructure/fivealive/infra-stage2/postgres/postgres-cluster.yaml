@@ -6,6 +6,7 @@ metadata:
   namespace: postgres
 spec:
   instances: 1
+  enablePDB: false  # single instance - the primary PDB blocks node drains
   plugins:
     - name: barman-cloud.cloudnative-pg.io
       isWALArchiver: true

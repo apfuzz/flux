@@ -56,7 +56,7 @@ spec:
             - prometheus.gangsterkitties.com
       prometheusSpec:
         externalUrl: https://prometheus.gangsterkitties.com
-        retention: 7d
+        retention: 1d
         resources:
           limits:
             memory: 2Gi
@@ -68,7 +68,7 @@ spec:
               storageClassName: longhorn
               resources:
                 requests:
-                  storage: 100Gi
+                  storage: 10Gi
         thanos:
           resources:
             requests:

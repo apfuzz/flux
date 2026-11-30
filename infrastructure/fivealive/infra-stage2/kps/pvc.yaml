@@ -26,7 +26,7 @@ spec:
     - ReadWriteOnce
   resources:
     requests:
-      storage: 100Gi
+      storage: 10Gi
   storageClassName: longhorn
   volumeMode: Filesystem
-  volumeName: pvc-bd1c6f7e-d676-454d-b662-d4eff6f65644
+  volumeName: pvc-6139850b-6d55-4020-aa30-910ff1009672

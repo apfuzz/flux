@@ -4,6 +4,8 @@ kind: Kustomization
 namespace: cilium
 resources:
   - cilium-policy-drops.yaml
+  - hubble-relay-ingress-policy.yaml
   - hubble-relay.yaml
+  - hubble-ui-ingress-policy.yaml
   - l2policy.yaml
   - lbippool.yaml

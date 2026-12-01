@@ -41,6 +41,11 @@ spec:
           type: local
           local:
             directory: /rules
+      compactor:
+        retention_enabled: true
+        delete_request_store: s3
+      limits_config:
+        retention_period: 720h
     gateway:
       resources:
         requests:

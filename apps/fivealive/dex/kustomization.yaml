@@ -4,4 +4,5 @@ kind: Kustomization
 namespace: dex
 resources:
   - dex-config.yaml
+  - dex-egress-policy.yaml
   - dex-ingress-policy.yaml

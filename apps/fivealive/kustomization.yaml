@@ -25,6 +25,7 @@ resources:
   - ./flux
   - ./forgejo-runner
   - ./kps
+  - ./kube-system
   - ./kubelet-serving-cert-approver
   - ./loki
   - ./openbao

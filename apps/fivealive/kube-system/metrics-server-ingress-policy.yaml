@@ -1,0 +1,18 @@
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: metrics-server-ingress
+spec:
+  endpointSelector:
+    matchLabels:
+      k8s:k8s-app: metrics-server
+
+  ingress:
+    # API aggregation from kube-apiserver plus kubelet probes (/livez, /readyz)
+    - fromEntities:
+        - host
+        - remote-node
+      toPorts:
+        - ports:
+            - port: "10250"
+              protocol: TCP

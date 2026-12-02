@@ -1,0 +1,25 @@
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: headlamp-ingress
+spec:
+  endpointSelector:
+    matchLabels:
+      app.kubernetes.io/name: headlamp
+
+  ingress:
+    # headlamp.gangsterkitties.com HTTPRoute via cilium-gateway
+    - fromEntities:
+        - ingress
+      toPorts:
+        - ports:
+            - port: "4466"
+              protocol: TCP
+
+    # Kubelet probes (/ on the http port)
+    - fromEntities:
+        - host
+      toPorts:
+        - ports:
+            - port: "4466"
+              protocol: TCP

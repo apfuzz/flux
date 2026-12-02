@@ -3,7 +3,8 @@ kind: PrometheusRule
 metadata:
   name: loki-retention
   namespace: logging
-  release: kps
+  labels:
+    release: kps
 spec:
   groups:
     - name: loki-retention

@@ -32,6 +32,12 @@ spec:
           tls:
             - hosts:
                 - hubble.gangsterkitties.com
+      export:
+        static:
+          enabled: true
+          filePath: stdout
+          allowList:
+            - '{"verdict":["DROPPED"]}'
     envoy:
       resources:
         limits:

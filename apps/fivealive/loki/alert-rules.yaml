@@ -1,0 +1,92 @@
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: loki-retention
+  namespace: logging
+spec:
+  groups:
+    - name: loki-retention
+      rules:
+        - alert: LokiRetentionStalled
+          expr: |
+            (
+              time() -
+              loki_compactor_apply_retention_last_successful_run_timestamp_seconds{
+                namespace="logging"
+              } > 3600
+            )
+            or
+            absent(
+              loki_compactor_apply_retention_last_successful_run_timestamp_seconds{
+                namespace="logging"
+              }
+            )
+          for: 15m
+          labels:
+            severity: warning
+          annotations:
+            summary: Loki retention processing has stalled
+            description: >-
+              Loki has not recorded a successful retention
+              cycle within the last hour, or the retention
+              metric is unavailable.
+
+        - alert: LokiCompactionStalled
+          expr: |
+            (
+              time() -
+              loki_boltdb_shipper_compact_tables_operation_last_successful_run_timestamp_seconds{
+                namespace="logging"
+              } > 3600
+            )
+            or
+            absent(
+              loki_boltdb_shipper_compact_tables_operation_last_successful_run_timestamp_seconds{
+                namespace="logging"
+              }
+            )
+          for: 15m
+          labels:
+            severity: warning
+          annotations:
+            summary: Loki compaction has stalled
+            description: >-
+              Loki has not recorded a successful compaction
+              cycle within the last hour, or the compaction
+              metric is unavailable.
+
+        - alert: LokiRetentionFailures
+          expr: |
+            sum(
+              increase(
+                loki_compactor_apply_retention_operation_total{
+                  namespace="logging",
+                  status!="success"
+                }[1h]
+              )
+            ) > 0
+          labels:
+            severity: warning
+          annotations:
+            summary: Loki retention processing has failed
+            description: >-
+              Loki has reported failed retention operations
+              within the last hour.
+
+        - alert: LokiChunkDeletionFailures
+          expr: |
+            sum(
+              increase(
+                loki_boltdb_shipper_retention_sweeper_chunk_deleted_duration_seconds_count{
+                  namespace="logging",
+                  status!="success"
+                }[1h]
+              )
+            ) > 0
+          labels:
+            severity: warning
+          annotations:
+            summary: Loki chunk deletion has failed
+            description: >-
+              Loki has reported unsuccessful chunk deletion
+              operations within the last hour.

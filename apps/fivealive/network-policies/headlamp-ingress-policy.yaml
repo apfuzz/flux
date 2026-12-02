@@ -2,6 +2,7 @@ apiVersion: cilium.io/v2
 kind: CiliumNetworkPolicy
 metadata:
   name: headlamp-ingress
+  namespace: kube-system
 spec:
   endpointSelector:
     matchLabels:

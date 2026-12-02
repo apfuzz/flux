@@ -19,16 +19,15 @@ resources:
   - ./api-health-monitor
   - ./atlantis
   - ./backup-verifier
-  - ./default-namespace
   - ./dex
   - ./external-secrets
   - ./fluent-bit
   - ./flux
   - ./forgejo-runner
   - ./kps
-  - ./kube-system
   - ./kubelet-serving-cert-approver
   - ./loki
+  - ./network-policies
   - ./openbao
   - ./roundcube
   - ./reflector

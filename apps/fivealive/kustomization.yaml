@@ -19,6 +19,7 @@ resources:
   - ./api-health-monitor
   - ./atlantis
   - ./backup-verifier
+  - ./default-namespace
   - ./dex
   - ./external-secrets
   - ./fluent-bit

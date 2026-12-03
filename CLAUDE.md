@@ -58,6 +58,17 @@ Still silent after all three: a patch file listed under `resources:` (see `READM
 - HelmRelease settings follow the pattern documented in `apps/base/README.md` (interval 15m, timeout 5m, `driftDetection.mode: warn`, `RetryOnFailure` install/upgrade strategies, `crds: CreateReplace`).
 - Secrets are never committed in plaintext. They come from Vault via External Secrets Operator: `ClusterSecretStore` named `vault-backend` (per-cluster under `apps/<name>/external-secrets/css.yaml`) with a per-cluster Kubernetes auth mount (`eso-poptart`, etc.).
 
+## Network policies
+
+fivealive only, Cilium, allowlist per workload: one policy per component beside its app directory (or `apps/fivealive/network-policies/` when it belongs to no app), selecting pods by their labels, with ingress and egress rules derived from observed Hubble flows rather than guesses. Adding any egress rule flips that pod to deny-by-default egress, so land the allowlist in the same change.
+
+- No DNS or apiserver rules per namespace — the cluster-wide `CiliumClusterwideNetworkPolicy` allows do not enforce default deny, so only pod-level policies switch it on.
+- A pod reaching a Gateway-hosted hostname must allow the HTTPRoute **backend pod and pod port**, not the gateway VIP: Envoy is a policy hop and the VIP rule only passes L3/L4.
+- Cilium's API rejects a policy whose rule lists are all empty; deny-all egress is `egressDeny: [{}]`.
+- `apps/fivealive/external-secrets/` and `apps/fivealive/network-policies/` set no kustomize `namespace:`, so a policy file there needs `metadata.namespace` explicitly.
+- One comment per rule, one line.
+- Watch `CiliumNetworkPolicyDrops` in `cilium-policy-drops.yaml` after a change.
+
 ## Bootstrap
 
 Per-cluster and one-time; the full sequence with commands is in `README.md`. Order matters: install External Secrets Operator (`./scripts/external-secrets-operator/eso.sh <cluster> <vault-address>`) → `HelmRelease flux-operator` → apply `apps/base/flux/flux-forgejo.yaml` and wait for the ExternalSecret → apply a `FluxInstance` pointing at `clusters/<cluster>`. On a brand-new cluster before Vault exists, create the required Secrets from literals by hand (the chicken-and-egg case noted in the README). Once bootstrapped, the `FluxInstance` in the repo manages the cluster and its `sync.path` is set by the overlay JSON patch.

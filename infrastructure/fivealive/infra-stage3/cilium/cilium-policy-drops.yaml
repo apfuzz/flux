@@ -10,9 +10,12 @@ spec:
     - name: cilium.network-policy
       rules:
         - alert: CiliumNetworkPolicyDrops
+          # ICMP is excluded deliberately: stray Time-Exceeded/Fragmentation
+          # Needed messages are routing-layer, not application traffic being
+          # denied, and used to page on a single packet.
           expr: |
             sum by (node, source, destination) (
-              increase(hubble_drop_total{reason="POLICY_DENIED"}[5m])
+              increase(hubble_drop_total{reason="POLICY_DENIED",protocol!~"ICMPv4|ICMPv6"}[5m])
             ) > 0
           for: 0m
           labels:

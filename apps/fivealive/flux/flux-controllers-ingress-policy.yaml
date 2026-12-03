@@ -38,6 +38,9 @@ spec:
     - fromEndpoints:
         - matchLabels:
             k8s:io.kubernetes.pod.namespace: flux-system
+            k8s:app.kubernetes.io/name: flux-operator
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: flux-system
             k8s:app: helm-controller
         - matchLabels:
             k8s:io.kubernetes.pod.namespace: flux-system

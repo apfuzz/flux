@@ -25,6 +25,7 @@ spec:
     compactor:
       persistence:
         storageClass: longhorn
+        size: 30Gi
       resources:
         requests:
           cpu: 100m

@@ -234,3 +234,5 @@ spec:
               key: objstore.yml
       thanosService:
         enabled: true
+      thanosServiceMonitor:
+        enabled: true

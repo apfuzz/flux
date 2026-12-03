@@ -24,6 +24,13 @@ spec:
         createSecret: false
         secretName: aws-thanos
         secretKey: objstore.yml
+      thanosRules:
+        labels:
+          release: kps
+        groups:
+          thanosSidecar:
+            enabled: true
+            jobPattern: ".*kps-thanos-discovery.*"
 
     query:
       replicaCount: 1

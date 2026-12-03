@@ -56,6 +56,7 @@ Still silent after all three: a patch file listed under `resources:` (see `READM
 
 - YAML: 2-space indent, LF, final newline, no trailing whitespace (`.editorconfig`).
 - HelmRelease settings follow the pattern documented in `apps/base/README.md` (interval 15m, timeout 5m, `driftDetection.mode: warn`, `RetryOnFailure` install/upgrade strategies, `crds: CreateReplace`).
+- No comments in Helm values: `values:` blocks are rendered configuration. Put the rationale in the commit message or the owning README, never inline.
 - Secrets are never committed in plaintext. They come from Vault via External Secrets Operator: `ClusterSecretStore` named `vault-backend` (per-cluster under `apps/<name>/external-secrets/css.yaml`) with a per-cluster Kubernetes auth mount (`eso-poptart`, etc.).
 
 ## Network policies

@@ -128,8 +128,9 @@ spec:
                 labels:
                   env: genai
           - job_name: llama
+            scheme: https
             static_configs:
               - targets:
-                  - jarvis.gangsterkitties.com:8080
+                  - coder.gangsterkitties.com
                 labels:
                   env: genai

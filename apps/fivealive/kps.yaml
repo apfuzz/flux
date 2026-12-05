@@ -86,10 +86,10 @@ spec:
               - targets:
                   - pihole.gangsterkitties.com:9100
                   - shakenbake.gangsterkitties.com:9100
-              # - targets:
-              #     - jarvis.gangsterkitties.com:9100
-              #   labels:
-              #     env: genai
+              - targets:
+                  - jarvis.gangsterkitties.com:9100
+                labels:
+                  env: genai
               # - targets: ['54.161.174.188:9100']
               #   labels:
               #     instance: 'www.gangsterkitties.com'
@@ -121,12 +121,12 @@ spec:
             static_configs:
               - targets:
                   - dxp2800.gangsterkitties.com:9877
-          # - job_name: nvidia
-          #   static_configs:
-          #     - targets:
-          #         - jarvis.gangsterkitties.com:9400
-          #       labels:
-          #         env: genai
+          - job_name: nvidia
+            static_configs:
+              - targets:
+                  - jarvis.gangsterkitties.com:9400
+                labels:
+                  env: genai
           # - job_name: llama
           #   scheme: https
           #   authorization:
@@ -134,3 +134,5 @@ spec:
           #   static_configs:
           #     - targets:
           #         - coder.gangsterkitties.com
+          #       labels:
+          #         env: genai

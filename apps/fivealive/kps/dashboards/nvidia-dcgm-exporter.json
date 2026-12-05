@@ -48,7 +48,7 @@
                       "group": "prometheus",
                       "kind": "DataQuery",
                       "spec": {
-                        "expr": "DCGM_FI_DEV_POWER_USAGE{instance=~\"${instance}\", gpu=~\"${gpu}\"}",
+                        "expr": "DCGM_FI_DEV_BOARD_POWER_WATTS{instance=~\"${instance}\", gpu=~\"${gpu}\"}",
                         "interval": "",
                         "legendFormat": "GPU {{gpu}}"
                       },
@@ -168,7 +168,7 @@
                       "kind": "DataQuery",
                       "spec": {
                         "editorMode": "code",
-                        "expr": "DCGM_FI_DEV_GPU_TEMP{instance=~\"${instance}\", gpu=~\"${gpu}\"}",
+                        "expr": "DCGM_FI_DEV_GPU_TEMP_CELSIUS{instance=~\"${instance}\", gpu=~\"${gpu}\"}",
                         "instant": false,
                         "interval": "",
                         "legendFormat": "GPU {{gpu}}"
@@ -288,7 +288,7 @@
                       "group": "prometheus",
                       "kind": "DataQuery",
                       "spec": {
-                        "expr": "avg(DCGM_FI_DEV_GPU_TEMP{instance=~\"${instance}\", gpu=~\"${gpu}\"})",
+                        "expr": "avg(DCGM_FI_DEV_GPU_TEMP_CELSIUS{instance=~\"${instance}\", gpu=~\"${gpu}\"})",
                         "interval": "",
                         "legendFormat": ""
                       },
@@ -390,7 +390,7 @@
                       "kind": "DataQuery",
                       "spec": {
                         "editorMode": "code",
-                        "expr": "sum(DCGM_FI_DEV_POWER_USAGE{instance=~\"${instance}\", gpu=~\"${gpu}\"})",
+                        "expr": "sum(DCGM_FI_DEV_BOARD_POWER_WATTS{instance=~\"${instance}\", gpu=~\"${gpu}\"})",
                         "interval": "",
                         "legendFormat": "",
                         "range": true
@@ -493,7 +493,7 @@
                       "kind": "DataQuery",
                       "spec": {
                         "editorMode": "code",
-                        "expr": "DCGM_FI_DEV_FB_USED_PERCENT{instance=~\"${instance}\", gpu=~\"${gpu}\"}",
+                        "expr": "DCGM_FI_DEV_FB_USED_BYTES{instance=~\"${instance}\", gpu=~\"${gpu}\"} / DCGM_FI_DEV_FB_CAPACITY_BYTES{instance=~\"${instance}\", gpu=~\"${gpu}\"}",
                         "interval": "",
                         "legendFormat": "GPU {{gpu}}",
                         "range": true
@@ -616,11 +616,11 @@
                       "kind": "DataQuery",
                       "spec": {
                         "editorMode": "code",
-                        "expr": "DCGM_FI_DEV_SM_CLOCK{instance=~\"${instance}\", gpu=~\"${gpu}\"} * 1000000",
+                        "expr": "DCGM_FI_DEV_SM_CLOCK_HERTZ{instance=~\"${instance}\", gpu=~\"${gpu}\"}",
                         "format": "time_series",
                         "interval": "",
                         "intervalFactor": 1,
-                        "legendFormat": "GPU",
+                        "legendFormat": "GPU {{gpu}}",
                         "range": true
                       },
                       "version": "v0"
@@ -731,7 +731,7 @@
                       "kind": "DataQuery",
                       "spec": {
                         "editorMode": "code",
-                        "expr": "DCGM_FI_DEV_MEM_CLOCK{instance=~\"${instance}\", gpu=~\"${gpu}\"} * 1000000",
+                        "expr": "DCGM_FI_DEV_MEMORY_CLOCK_HERTZ{instance=~\"${instance}\", gpu=~\"${gpu}\"}",
                         "instant": false,
                         "legendFormat": "MEM",
                         "range": true
@@ -930,7 +930,7 @@
                       "spec": {
                         "editorMode": "code",
                         "exemplar": false,
-                        "expr": "sum by (modelName, DCGM_FI_DRIVER_VERSION) (DCGM_FI_DEV_GPU_UTIL)",
+                        "expr": "sum by (modelName, DCGM_FI_SYSTEM_DRIVER_VERSION) (DCGM_FI_DEV_GPU_UTIL_RATIO)",
                         "format": "table",
                         "instant": true,
                         "legendFormat": "__auto",
@@ -955,13 +955,13 @@
                       },
                       "includeByName": {},
                       "indexByName": {
-                        "DCGM_FI_DRIVER_VERSION": 1,
+                        "modelName": 0,
+                        "DCGM_FI_SYSTEM_DRIVER_VERSION": 1,
                         "Time": 2,
-                        "Value": 3,
-                        "modelName": 0
+                        "Value": 3
                       },
                       "renameByName": {
-                        "DCGM_FI_DRIVER_VERSION": "Driver Version",
+                        "DCGM_FI_SYSTEM_DRIVER_VERSION": "Driver Version",
                         "modelName": "Model Name"
                       }
                     }
@@ -1036,7 +1036,7 @@
                       "group": "prometheus",
                       "kind": "DataQuery",
                       "spec": {
-                        "expr": "DCGM_FI_DEV_GPU_UTIL{instance=~\"${instance}\", gpu=~\"${gpu}\"}",
+                        "expr": "DCGM_FI_DEV_GPU_UTIL_RATIO{instance=~\"${instance}\", gpu=~\"${gpu}\"}",
                         "interval": "",
                         "legendFormat": "GPU {{gpu}}"
                       },
@@ -1097,8 +1097,6 @@
                       "mode": "off"
                     }
                   },
-                  "max": 100,
-                  "min": 0,
                   "thresholds": {
                     "mode": "absolute",
                     "steps": [
@@ -1112,7 +1110,7 @@
                       }
                     ]
                   },
-                  "unit": "percent"
+                  "unit": "percentunit"
                 },
                 "overrides": []
               },

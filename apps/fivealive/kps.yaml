@@ -127,12 +127,9 @@ spec:
                   - jarvis.gangsterkitties.com:9400
                 labels:
                   env: genai
-          # - job_name: llama
-          #   scheme: https
-          #   authorization:
-          #     credentials_file: /etc/prometheus/secrets/llama/api-key
-          #   static_configs:
-          #     - targets:
-          #         - coder.gangsterkitties.com
-          #       labels:
-          #         env: genai
+          - job_name: llama
+            static_configs:
+              - targets:
+                  - jarvis.gangsterkitties.com:8080
+                labels:
+                  env: genai

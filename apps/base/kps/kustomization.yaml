@@ -8,6 +8,5 @@ resources:
   - grafana-ldap.yaml
   - slack-token.yaml
   # - recording-rules.yaml
-  - nvidia-dcgm-exporter-rules.yaml
   - release.yaml
   - aws-thanos.yaml

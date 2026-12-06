@@ -9,9 +9,7 @@ spec:
       k8s:app.kubernetes.io/name: ai-gateway-helm
 
   ingress:
-    # Kubernetes API calls to the attached-backend-pods/patch webhook on 9443.
-    # The apiserver reaches the webhook over the tunnel via the node-local
-    # endpoint, arriving as host (same as the ESO webhook on this cluster).
+    # Webhook admission via node-local endpoint
     - fromEntities:
         - host
       toPorts:
@@ -19,7 +17,7 @@ spec:
             - port: "9443"
               protocol: TCP
 
-    # Kubelet liveness/readiness probes (gRPC on 1063)
+    # Kubelet gRPC probes on 1063
     - fromEntities:
         - host
       toPorts:
@@ -27,7 +25,7 @@ spec:
             - port: "1063"
               protocol: TCP
 
-    # Prometheus scraping (agent-router ServiceMonitor, http-metrics on 8080)
+    # Prometheus scraping on 8080
     - fromEndpoints:
         - matchLabels:
             k8s:io.kubernetes.pod.namespace: monitoring

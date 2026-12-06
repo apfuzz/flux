@@ -10,7 +10,7 @@ spec:
       k8s:gateway.envoyproxy.io/owning-gateway-name: agent-router
 
   egress:
-    # Envoy Gateway xDS (gRPC on 18000) for listener/cluster config
+    # xDS gRPC to the Envoy Gateway controller
     - toEndpoints:
         - matchLabels:
             k8s:io.kubernetes.pod.namespace: envoy-gateway-system
@@ -20,19 +20,7 @@ spec:
             - port: "18000"
               protocol: TCP
 
-    # Cluster DNS for upstream hostnames
-    - toEndpoints:
-        - matchLabels:
-            k8s:io.kubernetes.pod.namespace: kube-system
-            k8s:k8s-app: kube-dns
-      toPorts:
-        - ports:
-            - port: "53"
-              protocol: UDP
-            - port: "53"
-              protocol: TCP
-
-    # Provider upstreams (DeepInfra, Fireworks) and any future HTTPS backend
+    # Provider upstreams on 443
     - toEntities:
         - world
       toPorts:

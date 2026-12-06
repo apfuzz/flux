@@ -9,7 +9,7 @@ spec:
       k8s:app.kubernetes.io/name: ai-gateway-helm
 
   egress:
-    # Kubernetes API for watching AIGatewayRoutes, Backends, and Secrets
+    # Kubernetes API for AIGatewayRoute and Backend watches
     - toEntities:
         - kube-apiserver
       toPorts:

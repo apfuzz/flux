@@ -10,7 +10,7 @@ spec:
       k8s:gateway.envoyproxy.io/owning-gateway-name: agent-router
 
   ingress:
-    # Public API: ai-gateway.gangsterkitties.com HTTPS listener (10443)
+    # Public HTTPS listener on 10443
     - fromEntities:
         - world
       toPorts:
@@ -18,8 +18,7 @@ spec:
             - port: "10443"
               protocol: TCP
 
-    # Kubelet probes: env /ready (19003), shutdown-manager /healthz (19002),
-    # ext-proc /health (1064)
+    # Kubelet probes on 19002, 19003 and 1064
     - fromEntities:
         - host
       toPorts:
@@ -31,8 +30,7 @@ spec:
             - port: "1064"
               protocol: TCP
 
-    # Prometheus scraping: envoy-proxy PodMonitor (19001) and
-    # agent-router-extproc PodMonitor (1064)
+    # Prometheus scraping on 19001 and 1064
     - fromEndpoints:
         - matchLabels:
             k8s:io.kubernetes.pod.namespace: monitoring

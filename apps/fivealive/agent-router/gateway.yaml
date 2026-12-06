@@ -1,0 +1,95 @@
+---
+apiVersion: gateway.networking.k8s.io/v1
+kind: GatewayClass
+metadata:
+  name: agent-router
+spec:
+  controllerName: gateway.envoyproxy.io/gatewayclass-controller
+---
+apiVersion: aigateway.envoyproxy.io/v1beta1
+kind: GatewayConfig
+metadata:
+  name: agent-router
+  namespace: agent-router
+spec:
+  extProc:
+    kubernetes:
+      resources:
+        requests:
+          cpu: 50m
+          memory: 64Mi
+---
+apiVersion: gateway.envoyproxy.io/v1alpha1
+kind: EnvoyProxy
+metadata:
+  name: agent-router
+  namespace: agent-router
+spec:
+  provider:
+    type: Kubernetes
+    kubernetes:
+      envoyDeployment:
+        replicas: 2
+        container:
+          resources:
+            requests:
+              cpu: 100m
+              memory: 128Mi
+        pod:
+          topologySpreadConstraints:
+            - maxSkew: 1
+              topologyKey: kubernetes.io/hostname
+              whenUnsatisfiable: DoNotSchedule
+              labelSelector:
+                matchLabels:
+                  gateway.envoyproxy.io/owning-gateway-name: agent-router
+                  gateway.envoyproxy.io/owning-gateway-namespace: agent-router
+      envoyPDB:
+        minAvailable: 1
+---
+apiVersion: gateway.networking.k8s.io/v1
+kind: Gateway
+metadata:
+  name: agent-router
+  namespace: agent-router
+  annotations:
+    aigateway.envoyproxy.io/gateway-config: agent-router
+    external-dns.kubernetes.io/target: agent-router-gateway.gangsterkitties.com
+spec:
+  gatewayClassName: agent-router
+  infrastructure:
+    annotations:
+      external-dns.kubernetes.io/hostname: agent-router-gateway.gangsterkitties.com
+      lbipam.cilium.io/ips: 10.0.101.251
+    parametersRef:
+      group: gateway.envoyproxy.io
+      kind: EnvoyProxy
+      name: agent-router
+  listeners:
+    - name: https
+      hostname: ai-gateway.gangsterkitties.com
+      port: 443
+      protocol: HTTPS
+      allowedRoutes:
+        namespaces:
+          from: Same
+      tls:
+        mode: Terminate
+        certificateRefs:
+          - group: ""
+            kind: Secret
+            name: wildcard
+            namespace: cert-manager
+---
+apiVersion: gateway.envoyproxy.io/v1alpha1
+kind: ClientTrafficPolicy
+metadata:
+  name: agent-router
+  namespace: agent-router
+spec:
+  targetRefs:
+    - group: gateway.networking.k8s.io
+      kind: Gateway
+      name: agent-router
+  connection:
+    bufferLimit: 50Mi

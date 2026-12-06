@@ -27,6 +27,11 @@ patches:
       kind: HelmRelease
       name: traefik
       namespace: traefik
+  - path: referencegrant.yaml
+    target:
+      kind: ReferenceGrant
+      name: allow-gateway-to-wildcard-cert
+      namespace: cert-manager
 
   ### json patches
 

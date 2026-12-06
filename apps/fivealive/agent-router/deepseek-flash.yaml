@@ -1,0 +1,53 @@
+---
+apiVersion: aigateway.envoyproxy.io/v1beta1
+kind: AIGatewayRoute
+metadata:
+  name: deepseek-flash
+  namespace: agent-router
+spec:
+  parentRefs:
+    - name: agent-router
+      kind: Gateway
+      group: gateway.networking.k8s.io
+  rules:
+    - matches:
+        - headers:
+            - type: Exact
+              name: x-ai-eg-model
+              value: deepseek-flash
+      backendRefs:
+        - name: deepinfra
+          priority: 0
+          modelNameOverride: deepseek-ai/DeepSeek-V4.1-Flash-1017
+        - name: fireworks
+          priority: 1
+          modelNameOverride: accounts/fireworks/models/deepseek-v4p1-flash-1017
+---
+apiVersion: gateway.envoyproxy.io/v1alpha1
+kind: BackendTrafficPolicy
+metadata:
+  name: deepseek-flash
+  namespace: agent-router
+spec:
+  targetRefs:
+    - group: gateway.networking.k8s.io
+      kind: HTTPRoute
+      name: deepseek-flash
+  retry:
+    numAttemptsPerPriority: 1
+    numRetries: 1
+    perRetry:
+      backOff:
+        baseInterval: 100ms
+        maxInterval: 1s
+      timeout: 30s
+    retryOn:
+      httpStatusCodes:
+        - 429
+        - 500
+        - 502
+        - 503
+        - 504
+      triggers:
+        - connect-failure
+        - retriable-status-codes

@@ -9,6 +9,7 @@ resources:
   - ../../base/infra-stage1/longhorn
   - ../../base/infra-stage1/plugin-barman-cloud
   - ../../base/infra-stage1/rbac
+  - ./agent-router
   - ./cert-manager
   - ./cnpg-system
   - ./longhorn

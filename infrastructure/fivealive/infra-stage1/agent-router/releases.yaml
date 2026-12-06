@@ -1,0 +1,152 @@
+---
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: eg-crds
+  namespace: envoy-gateway-system
+spec:
+  interval: 15m
+  timeout: 5m
+  chartRef:
+    kind: OCIRepository
+    name: envoy-gateway-crds
+  driftDetection:
+    mode: warn
+  install:
+    crds: CreateReplace
+    strategy:
+      name: RetryOnFailure
+  upgrade:
+    crds: CreateReplace
+    strategy:
+      name: RetryOnFailure
+  values:
+    crds:
+      gatewayAPI:
+        enabled: false
+      envoyGateway:
+        enabled: true
+---
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: eg
+  namespace: envoy-gateway-system
+spec:
+  dependsOn:
+    - name: eg-crds
+  interval: 15m
+  timeout: 5m
+  chartRef:
+    kind: OCIRepository
+    name: envoy-gateway
+  driftDetection:
+    mode: warn
+  install:
+    crds: Skip
+    strategy:
+      name: RetryOnFailure
+  upgrade:
+    crds: Skip
+    strategy:
+      name: RetryOnFailure
+  values:
+    crds:
+      enabled: false
+    deployment:
+      envoyGateway:
+        resources:
+          requests:
+            cpu: 100m
+            memory: 128Mi
+    config:
+      envoyGateway:
+        gateway:
+          controllerName: gateway.envoyproxy.io/gatewayclass-controller
+        logging:
+          level:
+            default: info
+        provider:
+          type: Kubernetes
+        extensionApis:
+          enableEnvoyPatchPolicy: true
+          enableBackend: true
+        extensionManager:
+          hooks:
+            xdsTranslator:
+              translation:
+                listener:
+                  includeAll: true
+                route:
+                  includeAll: true
+                cluster:
+                  includeAll: true
+                secret:
+                  includeAll: true
+              post:
+                - Translation
+                - Cluster
+                - Route
+          service:
+            fqdn:
+              hostname: ai-gateway-controller.envoy-ai-gateway-system.svc.cluster.local
+              port: 1063
+---
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: aieg-crds
+  namespace: envoy-ai-gateway-system
+spec:
+  interval: 15m
+  timeout: 5m
+  chartRef:
+    kind: OCIRepository
+    name: agent-router-crds
+  driftDetection:
+    mode: warn
+  install:
+    crds: CreateReplace
+    strategy:
+      name: RetryOnFailure
+  upgrade:
+    crds: CreateReplace
+    strategy:
+      name: RetryOnFailure
+---
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: aieg
+  namespace: envoy-ai-gateway-system
+spec:
+  dependsOn:
+    - name: aieg-crds
+    - name: eg
+      namespace: envoy-gateway-system
+  interval: 15m
+  timeout: 5m
+  chartRef:
+    kind: OCIRepository
+    name: agent-router
+  driftDetection:
+    mode: warn
+  install:
+    crds: Skip
+    strategy:
+      name: RetryOnFailure
+  upgrade:
+    crds: Skip
+    strategy:
+      name: RetryOnFailure
+  values:
+    controller:
+      watch:
+        namespaces:
+          - agent-router
+          - envoy-gateway-system
+          - envoy-ai-gateway-system
+      resources:
+        requests:
+          cpu: 50m
+          memory: 64Mi

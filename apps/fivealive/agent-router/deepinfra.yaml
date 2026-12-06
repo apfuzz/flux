@@ -1,0 +1,73 @@
+---
+apiVersion: gateway.envoyproxy.io/v1alpha1
+kind: Backend
+metadata:
+  name: deepinfra
+  namespace: agent-router
+spec:
+  endpoints:
+    - fqdn:
+        hostname: api.deepinfra.com
+        port: 443
+---
+apiVersion: gateway.networking.k8s.io/v1
+kind: BackendTLSPolicy
+metadata:
+  name: deepinfra
+  namespace: agent-router
+spec:
+  targetRefs:
+    - group: gateway.envoyproxy.io
+      kind: Backend
+      name: deepinfra
+  validation:
+    wellKnownCACertificates: System
+    hostname: api.deepinfra.com
+---
+apiVersion: aigateway.envoyproxy.io/v1beta1
+kind: AIServiceBackend
+metadata:
+  name: deepinfra
+  namespace: agent-router
+spec:
+  schema:
+    name: OpenAI
+    prefix: /v1/openai
+  backendRef:
+    name: deepinfra
+    kind: Backend
+    group: gateway.envoyproxy.io
+---
+apiVersion: aigateway.envoyproxy.io/v1beta1
+kind: BackendSecurityPolicy
+metadata:
+  name: deepinfra
+  namespace: agent-router
+spec:
+  targetRefs:
+    - group: aigateway.envoyproxy.io
+      kind: AIServiceBackend
+      name: deepinfra
+  type: APIKey
+  apiKey:
+    secretRef:
+      name: deepinfra-api-key
+---
+apiVersion: aigateway.envoyproxy.io/v1beta1
+kind: AIGatewayRoute
+metadata:
+  name: deepinfra
+  namespace: agent-router
+spec:
+  parentRefs:
+    - name: agent-router
+      kind: Gateway
+      group: gateway.networking.k8s.io
+  rules:
+    - matches:
+        - headers:
+            - type: Exact
+              name: x-ai-eg-model
+              value: deepseek-ai/DeepSeek-V4.1-Flash-1017
+      backendRefs:
+        - name: deepinfra

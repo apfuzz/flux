@@ -16,6 +16,7 @@ resources:
   - ../base/reloader
   - ../base/roundcube
   - ../base/thanos
+  - ./agent-router
   - ./api-health-monitor
   - ./atlantis
   - ./backup-verifier

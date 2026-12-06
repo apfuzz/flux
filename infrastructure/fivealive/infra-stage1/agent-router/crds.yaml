@@ -1,0 +1,14 @@
+---
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: eg-crds
+  namespace: envoy-gateway-system
+spec:
+  interval: 1h
+  sourceRef:
+    kind: GitRepository
+    name: envoy-gateway-crds
+  path: ./charts/gateway-helm/charts/crds/crds/generated
+  prune: true
+  wait: true

@@ -4,4 +4,4 @@ kind: Kustomization
 resources:
   - namespaces.yaml
   - repositories.yaml
-  - releases.yaml
+  - crds.yaml

@@ -2,39 +2,9 @@
 apiVersion: helm.toolkit.fluxcd.io/v2
 kind: HelmRelease
 metadata:
-  name: eg-crds
-  namespace: envoy-gateway-system
-spec:
-  interval: 15m
-  timeout: 5m
-  chartRef:
-    kind: OCIRepository
-    name: envoy-gateway-crds
-  driftDetection:
-    mode: warn
-  install:
-    crds: CreateReplace
-    strategy:
-      name: RetryOnFailure
-  upgrade:
-    crds: CreateReplace
-    strategy:
-      name: RetryOnFailure
-  values:
-    crds:
-      gatewayAPI:
-        enabled: false
-      envoyGateway:
-        enabled: true
----
-apiVersion: helm.toolkit.fluxcd.io/v2
-kind: HelmRelease
-metadata:
   name: eg
   namespace: envoy-gateway-system
 spec:
-  dependsOn:
-    - name: eg-crds
   interval: 15m
   timeout: 5m
   chartRef:

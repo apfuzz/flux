@@ -65,7 +65,8 @@ Still silent after all three: a patch file listed under `resources:` (see `READM
 
 fivealive only, Cilium, allowlist per workload: one policy per component beside its app directory (or `apps/fivealive/network-policies/` when it belongs to no app), selecting pods by their labels, with ingress and egress rules derived from observed Hubble flows rather than guesses. Adding any egress rule flips that pod to deny-by-default egress, so land the allowlist in the same change.
 
-- No DNS or apiserver rules per namespace — the cluster-wide `CiliumClusterwideNetworkPolicy` allows do not enforce default deny, so only pod-level policies switch it on.
+- No DNS egress rules per namespace — the `allow-egress-dns` `CiliumClusterwideNetworkPolicy` already allows port 53 to CoreDNS for every pod. Its `enableDefaultDeny` does not matter; the rule is still an explicit allow once a pod-level policy switches on default deny.
+- Apiserver egress is not covered cluster-wide: a controller that talks to the API needs its own `toEntities: [kube-apiserver]` rule on 6443.
 - A pod reaching a Gateway-hosted hostname must allow the HTTPRoute **backend pod and pod port**, not the gateway VIP: Envoy is a policy hop and the VIP rule only passes L3/L4.
 - Cilium's API rejects a policy whose rule lists are all empty; deny-all egress is `egressDeny: [{}]`.
 - `apps/fivealive/external-secrets/` and `apps/fivealive/network-policies/` set no kustomize `namespace:`, so a policy file there needs `metadata.namespace` explicitly.

@@ -1,0 +1,46 @@
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: envoy-proxy-ingress
+  namespace: envoy-gateway-system
+spec:
+  endpointSelector:
+    matchLabels:
+      k8s:app.kubernetes.io/component: proxy
+      k8s:gateway.envoyproxy.io/owning-gateway-name: agent-router
+
+  ingress:
+    # Public API: ai-gateway.gangsterkitties.com HTTPS listener (10443)
+    - fromEntities:
+        - world
+      toPorts:
+        - ports:
+            - port: "10443"
+              protocol: TCP
+
+    # Kubelet probes: env /ready (19003), shutdown-manager /healthz (19002),
+    # ext-proc /health (1064)
+    - fromEntities:
+        - host
+      toPorts:
+        - ports:
+            - port: "19002"
+              protocol: TCP
+            - port: "19003"
+              protocol: TCP
+            - port: "1064"
+              protocol: TCP
+
+    # Prometheus scraping: envoy-proxy PodMonitor (19001) and
+    # agent-router-extproc PodMonitor (1064)
+    - fromEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: monitoring
+            k8s:app.kubernetes.io/name: prometheus
+            k8s:app.kubernetes.io/instance: kps-prometheus
+      toPorts:
+        - ports:
+            - port: "19001"
+              protocol: TCP
+            - port: "1064"
+              protocol: TCP

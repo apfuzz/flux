@@ -1,0 +1,18 @@
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: envoy-ai-gateway-controller-egress
+  namespace: envoy-ai-gateway-system
+spec:
+  endpointSelector:
+    matchLabels:
+      k8s:app.kubernetes.io/name: ai-gateway-helm
+
+  egress:
+    # Kubernetes API for watching AIGatewayRoutes, Backends, and Secrets
+    - toEntities:
+        - kube-apiserver
+      toPorts:
+        - ports:
+            - port: "6443"
+              protocol: TCP

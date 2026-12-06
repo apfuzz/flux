@@ -1,0 +1,50 @@
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: envoy-proxy-egress
+  namespace: envoy-gateway-system
+spec:
+  endpointSelector:
+    matchLabels:
+      k8s:app.kubernetes.io/component: proxy
+      k8s:gateway.envoyproxy.io/owning-gateway-name: agent-router
+
+  egress:
+    # Envoy Gateway xDS (gRPC on 18000) for listener/cluster config
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: envoy-gateway-system
+            k8s:control-plane: envoy-gateway
+      toPorts:
+        - ports:
+            - port: "18000"
+              protocol: TCP
+
+    # Cluster DNS for upstream hostnames
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: kube-system
+            k8s:k8s-app: kube-dns
+      toPorts:
+        - ports:
+            - port: "53"
+              protocol: UDP
+            - port: "53"
+              protocol: TCP
+
+    # DeepInfra upstream, api.deepinfra.com
+    - toCIDR:
+        - 38.101.151.0/24
+      toPorts:
+        - ports:
+            - port: "443"
+              protocol: TCP
+
+    # Fireworks upstream, api.fireworks.ai (AWS us-west-2 and eu-central-1)
+    - toCIDR:
+        - 52.9.209.0/24
+        - 52.52.0.0/16
+      toPorts:
+        - ports:
+            - port: "443"
+              protocol: TCP

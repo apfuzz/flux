@@ -1,0 +1,31 @@
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: envoy-gateway-controller-egress
+  namespace: envoy-gateway-system
+spec:
+  endpointSelector:
+    matchLabels:
+      k8s:control-plane: envoy-gateway
+
+  egress:
+    # Kubernetes API for watching Gateway API and Envoy CRs and for leading
+    # the controller
+    - toEntities:
+        - kube-apiserver
+      toPorts:
+        - ports:
+            - port: "6443"
+              protocol: TCP
+
+    # Cluster DNS
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: kube-system
+            k8s:k8s-app: kube-dns
+      toPorts:
+        - ports:
+            - port: "53"
+              protocol: UDP
+            - port: "53"
+              protocol: TCP

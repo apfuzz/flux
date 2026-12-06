@@ -9,3 +9,9 @@ resources:
   - secrets.yaml
   - auth.yaml
   - monitoring.yaml
+  - envoy-gateway-controller-egress-policy.yaml
+  - envoy-gateway-controller-ingress-policy.yaml
+  - envoy-proxy-egress-policy.yaml
+  - envoy-proxy-ingress-policy.yaml
+  - envoy-ai-gateway-controller-egress-policy.yaml
+  - envoy-ai-gateway-controller-ingress-policy.yaml

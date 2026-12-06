@@ -1,0 +1,39 @@
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: envoy-ai-gateway-controller-ingress
+  namespace: envoy-ai-gateway-system
+spec:
+  endpointSelector:
+    matchLabels:
+      k8s:app.kubernetes.io/name: ai-gateway-helm
+
+  ingress:
+    # Kubernetes API calls to the attached-backend-pods/patch webhook on 9443.
+    # The apiserver reaches the webhook over the tunnel via the node-local
+    # endpoint, arriving as host (same as the ESO webhook on this cluster).
+    - fromEntities:
+        - host
+      toPorts:
+        - ports:
+            - port: "9443"
+              protocol: TCP
+
+    # Kubelet liveness/readiness probes (gRPC on 1063)
+    - fromEntities:
+        - host
+      toPorts:
+        - ports:
+            - port: "1063"
+              protocol: TCP
+
+    # Prometheus scraping (agent-router ServiceMonitor, http-metrics on 8080)
+    - fromEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: monitoring
+            k8s:app.kubernetes.io/name: prometheus
+            k8s:app.kubernetes.io/instance: kps-prometheus
+      toPorts:
+        - ports:
+            - port: "8080"
+              protocol: TCP

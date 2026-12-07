@@ -3,6 +3,8 @@ apiVersion: monitoring.coreos.com/v1
 kind: PrometheusRule
 metadata:
   name: agent-router.rules
+  labels:
+    release: kps
 spec:
   groups:
     - name: agent-router.pricing

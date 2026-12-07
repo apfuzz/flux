@@ -28,6 +28,24 @@ spec:
             gen_ai_backend: agent-router/deepinfra
             gen_ai_request_model: deepseek-ai/DeepSeek-V4.1-Flash-1017
           expr: vector(0.294)
+        - record: agent_router:token_price_usd_per_million
+          labels:
+            billing_class: uncached_input
+            gen_ai_backend: agent-router/fireworks
+            gen_ai_request_model: accounts/fireworks/models/deepseek-v4p1-flash-1017
+          expr: vector(0.30)
+        - record: agent_router:token_price_usd_per_million
+          labels:
+            billing_class: cached_input
+            gen_ai_backend: agent-router/fireworks
+            gen_ai_request_model: accounts/fireworks/models/deepseek-v4p1-flash-1017
+          expr: vector(0.006)
+        - record: agent_router:token_price_usd_per_million
+          labels:
+            billing_class: output
+            gen_ai_backend: agent-router/fireworks
+            gen_ai_request_model: accounts/fireworks/models/deepseek-v4p1-flash-1017
+          expr: vector(1.20)
         - record: agent_router:pricing_available
           expr: |
             max by (gen_ai_backend, gen_ai_request_model) (

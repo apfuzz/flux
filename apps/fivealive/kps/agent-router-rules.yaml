@@ -1,0 +1,133 @@
+---
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: agent-router.rules
+spec:
+  groups:
+    - name: agent-router.pricing
+      interval: 1m
+      rules:
+        - record: agent_router:token_price_usd_per_million
+          labels:
+            billing_class: uncached_input
+            gen_ai_backend: agent-router/deepinfra
+            gen_ai_request_model: deepseek-ai/DeepSeek-V4.1-Flash-1017
+          expr: vector(0.098)
+        - record: agent_router:token_price_usd_per_million
+          labels:
+            billing_class: cached_input
+            gen_ai_backend: agent-router/deepinfra
+            gen_ai_request_model: deepseek-ai/DeepSeek-V4.1-Flash-1017
+          expr: vector(0.00294)
+        - record: agent_router:token_price_usd_per_million
+          labels:
+            billing_class: output
+            gen_ai_backend: agent-router/deepinfra
+            gen_ai_request_model: deepseek-ai/DeepSeek-V4.1-Flash-1017
+          expr: vector(0.294)
+        - record: agent_router:pricing_available
+          expr: |
+            max by (gen_ai_backend, gen_ai_request_model) (
+              agent_router:token_price_usd_per_million
+            ) * 0 + 1
+        - record: agent_router:pricing_missing
+          expr: |
+            (
+              count by (gen_ai_backend, gen_ai_request_model) (
+                gen_ai_client_token_usage_sum{
+                  gen_ai_token_type=~"input|cached_input|output"
+                }
+              ) > bool 0
+            )
+            unless on (gen_ai_backend, gen_ai_request_model)
+            agent_router:pricing_available
+
+    - name: agent-router.usage-and-cost
+      interval: 1m
+      rules:
+        - record: agent_router:tokens_per_second:rate5m
+          expr: |
+            sum by (
+              gen_ai_backend,
+              gen_ai_original_model,
+              gen_ai_request_model,
+              gen_ai_token_type
+            ) (
+              rate(gen_ai_client_token_usage_sum[5m])
+            )
+        - record: agent_router:requests_per_second:rate5m
+          expr: |
+            sum by (
+              gen_ai_backend,
+              gen_ai_original_model,
+              gen_ai_request_model,
+              error_type
+            ) (
+              rate(gen_ai_server_request_duration_seconds_count[5m])
+            )
+        - record: agent_router:estimated_cost_usd_per_second:rate5m
+          expr: |
+            sum by (
+              gen_ai_backend,
+              gen_ai_original_model,
+              gen_ai_request_model
+            ) (
+              (
+                clamp_min(
+                  agent_router:tokens_per_second:rate5m{
+                    gen_ai_token_type="input"
+                  }
+                  - ignoring (gen_ai_token_type)
+                  agent_router:tokens_per_second:rate5m{
+                    gen_ai_token_type="cached_input"
+                  },
+                  0
+                )
+                * on (gen_ai_backend, gen_ai_request_model) group_left
+                agent_router:token_price_usd_per_million{
+                  billing_class="uncached_input"
+                }
+              )
+              or
+              (
+                agent_router:tokens_per_second:rate5m{
+                  gen_ai_token_type="cached_input"
+                }
+                * on (gen_ai_backend, gen_ai_request_model) group_left
+                agent_router:token_price_usd_per_million{
+                  billing_class="cached_input"
+                }
+              )
+              or
+              (
+                agent_router:tokens_per_second:rate5m{
+                  gen_ai_token_type="output"
+                }
+                * on (gen_ai_backend, gen_ai_request_model) group_left
+                agent_router:token_price_usd_per_million{
+                  billing_class="output"
+                }
+              )
+            ) / 1000000
+        - record: agent_router:cache_savings_usd_per_second:rate5m
+          expr: |
+            sum by (
+              gen_ai_backend,
+              gen_ai_original_model,
+              gen_ai_request_model
+            ) (
+              agent_router:tokens_per_second:rate5m{
+                gen_ai_token_type="cached_input"
+              }
+              * on (gen_ai_backend, gen_ai_request_model) group_left ()
+              (
+                agent_router:token_price_usd_per_million{
+                  billing_class="uncached_input"
+                }
+                - ignoring (billing_class)
+                agent_router:token_price_usd_per_million{
+                  billing_class="cached_input"
+                }
+              )
+            ) / 1000000

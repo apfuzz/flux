@@ -3,6 +3,7 @@ apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
 namespace: monitoring
 resources:
+  - agent-router-rules.yaml
   - alertmanager-ingress-policy.yaml
   - grafana-ingress-policy.yaml
   - kube-state-metrics-ingress-policy.yaml
@@ -13,6 +14,13 @@ resources:
   - prometheus-ingress-policy.yaml
   - thanos-query-ingress-policy.yaml
 configMapGenerator:
+  - name: agent-router-dashboard
+    files:
+      - dashboards/agent-router.json
+    options:
+      labels:
+        grafana_dashboard: "1"
+        kustomize.toolkit.fluxcd.io/substitute: disabled
   - name: node-exporter-dashboard
     files:
       - dashboards/node-exporter.json

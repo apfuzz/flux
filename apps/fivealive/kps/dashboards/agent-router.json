@@ -1,0 +1,314 @@
+{
+  "annotations": {
+    "list": []
+  },
+  "description": "Agent Router usage, cost, latency, Envoy, and scrape health from the Prometheus datasource backed by Thanos Query. Cost totals integrate 1-minute recording-rule samples and can be affected by scrape gaps, the 1-minute rule interval, and Thanos downsampling. Pricing is not retroactive: totals begin when the rules exist, and later price changes affect only newly recorded samples. Provider failover attribution is intentionally not inferred from Envoy metrics.",
+  "editable": false,
+  "fiscalYearStartMonth": 0,
+  "graphTooltip": 1,
+  "id": null,
+  "links": [],
+  "liveNow": false,
+  "panels": [
+    {
+      "collapsed": false,
+      "gridPos": {"h": 1, "w": 24, "x": 0, "y": 0},
+      "id": 1,
+      "panels": [],
+      "title": "Overview",
+      "type": "row"
+    },
+    {
+      "datasource": {"type": "prometheus", "uid": "prometheus"},
+      "description": "Requests observed in the selected range, including errors.",
+      "fieldConfig": {"defaults": {"unit": "short"}, "overrides": []},
+      "gridPos": {"h": 4, "w": 4, "x": 0, "y": 1},
+      "id": 2,
+      "options": {"colorMode": "value", "graphMode": "area", "justifyMode": "auto", "reduceOptions": {"calcs": ["lastNotNull"], "fields": "", "values": false}, "textMode": "auto"},
+      "targets": [{"editorMode": "code", "expr": "sum(increase(gen_ai_server_request_duration_seconds_count{gen_ai_backend=~\"$backend\", gen_ai_original_model=~\"$model\"}[$__range]))", "instant": true, "legendFormat": "Requests", "refId": "A"}],
+      "title": "Requests",
+      "type": "stat"
+    },
+    {
+      "datasource": {"type": "prometheus", "uid": "prometheus"},
+      "description": "Requests whose OpenTelemetry error_type label is non-empty.",
+      "fieldConfig": {"defaults": {"color": {"mode": "thresholds"}, "thresholds": {"mode": "absolute", "steps": [{"color": "green", "value": null}, {"color": "red", "value": 1}]}, "unit": "short"}, "overrides": []},
+      "gridPos": {"h": 4, "w": 4, "x": 4, "y": 1},
+      "id": 3,
+      "options": {"colorMode": "value", "graphMode": "area", "justifyMode": "auto", "reduceOptions": {"calcs": ["lastNotNull"], "fields": "", "values": false}, "textMode": "auto"},
+      "targets": [{"editorMode": "code", "expr": "sum(increase(gen_ai_server_request_duration_seconds_count{gen_ai_backend=~\"$backend\", gen_ai_original_model=~\"$model\", error_type!=\"\"}[$__range])) or vector(0)", "instant": true, "legendFormat": "Errors", "refId": "A"}],
+      "title": "Errors",
+      "type": "stat"
+    },
+    {
+      "datasource": {"type": "prometheus", "uid": "prometheus"},
+      "description": "Estimated cost integrated from 1-minute recorded cost-rate samples. It is not retroactive and is subject to scrape gaps, rule timing, and downsampling.",
+      "fieldConfig": {"defaults": {"decimals": 6, "unit": "currencyUSD"}, "overrides": []},
+      "gridPos": {"h": 4, "w": 4, "x": 8, "y": 1},
+      "id": 4,
+      "options": {"colorMode": "value", "graphMode": "area", "justifyMode": "auto", "reduceOptions": {"calcs": ["lastNotNull"], "fields": "", "values": false}, "textMode": "auto"},
+      "targets": [{"editorMode": "code", "expr": "sum(sum_over_time(agent_router:estimated_cost_usd_per_second:rate5m{gen_ai_backend=~\"$backend\", gen_ai_original_model=~\"$model\"}[$__range:1m])) * 60", "instant": true, "legendFormat": "Estimated cost", "refId": "A"}],
+      "title": "Estimated Cost",
+      "type": "stat"
+    },
+    {
+      "datasource": {"type": "prometheus", "uid": "prometheus"},
+      "description": "Estimated difference between uncached and cached input pricing, with the same integration limitations as estimated cost.",
+      "fieldConfig": {"defaults": {"decimals": 6, "unit": "currencyUSD"}, "overrides": []},
+      "gridPos": {"h": 4, "w": 4, "x": 12, "y": 1},
+      "id": 5,
+      "options": {"colorMode": "value", "graphMode": "area", "justifyMode": "auto", "reduceOptions": {"calcs": ["lastNotNull"], "fields": "", "values": false}, "textMode": "auto"},
+      "targets": [{"editorMode": "code", "expr": "sum(sum_over_time(agent_router:cache_savings_usd_per_second:rate5m{gen_ai_backend=~\"$backend\", gen_ai_original_model=~\"$model\"}[$__range:1m])) * 60", "instant": true, "legendFormat": "Cache savings", "refId": "A"}],
+      "title": "Estimated Cache Savings",
+      "type": "stat"
+    },
+    {
+      "datasource": {"type": "prometheus", "uid": "prometheus"},
+      "description": "Cached input divided by total input. DeepInfra reports total input and cached input separately.",
+      "fieldConfig": {"defaults": {"decimals": 1, "max": 1, "min": 0, "unit": "percentunit"}, "overrides": []},
+      "gridPos": {"h": 4, "w": 4, "x": 16, "y": 1},
+      "id": 6,
+      "options": {"colorMode": "value", "graphMode": "area", "justifyMode": "auto", "reduceOptions": {"calcs": ["lastNotNull"], "fields": "", "values": false}, "textMode": "auto"},
+      "targets": [{"editorMode": "code", "expr": "sum(increase(gen_ai_client_token_usage_sum{gen_ai_backend=~\"$backend\", gen_ai_original_model=~\"$model\", gen_ai_token_type=\"cached_input\"}[$__range])) / clamp_min(sum(increase(gen_ai_client_token_usage_sum{gen_ai_backend=~\"$backend\", gen_ai_original_model=~\"$model\", gen_ai_token_type=\"input\"}[$__range])), 1)", "instant": true, "legendFormat": "Cache hit ratio", "refId": "A"}],
+      "title": "Input Cache Hit Ratio",
+      "type": "stat"
+    },
+    {
+      "datasource": {"type": "prometheus", "uid": "prometheus"},
+      "description": "Exact backend/resolved-model pairs with token metrics but no configured prices. Fireworks is expected here until its pricing and token semantics are validated.",
+      "fieldConfig": {"defaults": {"color": {"mode": "thresholds"}, "thresholds": {"mode": "absolute", "steps": [{"color": "green", "value": null}, {"color": "red", "value": 1}]}, "unit": "short"}, "overrides": []},
+      "gridPos": {"h": 4, "w": 4, "x": 20, "y": 1},
+      "id": 7,
+      "options": {"colorMode": "value", "graphMode": "none", "justifyMode": "auto", "reduceOptions": {"calcs": ["lastNotNull"], "fields": "", "values": false}, "textMode": "auto"},
+      "targets": [{"editorMode": "code", "expr": "sum(agent_router:pricing_missing{gen_ai_backend=~\"$backend\"}) or vector(0)", "instant": true, "legendFormat": "Missing price pairs", "refId": "A"}],
+      "title": "Missing Pricing",
+      "type": "stat"
+    },
+    {
+      "datasource": {"type": "prometheus", "uid": "prometheus"},
+      "fieldConfig": {"defaults": {"unit": "reqps"}, "overrides": []},
+      "gridPos": {"h": 8, "w": 8, "x": 0, "y": 5},
+      "id": 8,
+      "options": {"legend": {"calcs": ["mean", "max"], "displayMode": "table", "placement": "bottom", "showLegend": true}, "tooltip": {"mode": "multi", "sort": "desc"}},
+      "targets": [{"editorMode": "code", "expr": "sum by (gen_ai_backend, gen_ai_original_model, error_type) (rate(gen_ai_server_request_duration_seconds_count{gen_ai_backend=~\"$backend\", gen_ai_original_model=~\"$model\"}[$__rate_interval]))", "legendFormat": "{{gen_ai_backend}} / {{gen_ai_original_model}} {{error_type}}", "refId": "A"}],
+      "title": "Request Rate",
+      "type": "timeseries"
+    },
+    {
+      "datasource": {"type": "prometheus", "uid": "prometheus"},
+      "fieldConfig": {"defaults": {"custom": {"drawStyle": "line", "fillOpacity": 20, "lineWidth": 1, "stacking": {"group": "A", "mode": "normal"}}, "unit": "tps"}, "overrides": []},
+      "gridPos": {"h": 8, "w": 8, "x": 8, "y": 5},
+      "id": 9,
+      "options": {"legend": {"calcs": ["mean", "max"], "displayMode": "table", "placement": "bottom", "showLegend": true}, "tooltip": {"mode": "multi", "sort": "desc"}},
+      "targets": [{"editorMode": "code", "expr": "sum by (gen_ai_backend, gen_ai_original_model, gen_ai_token_type) (rate(gen_ai_client_token_usage_sum{gen_ai_backend=~\"$backend\", gen_ai_original_model=~\"$model\"}[$__rate_interval]))", "legendFormat": "{{gen_ai_backend}} / {{gen_ai_original_model}} / {{gen_ai_token_type}}", "refId": "A"}],
+      "title": "Token Rate",
+      "type": "timeseries"
+    },
+    {
+      "datasource": {"type": "prometheus", "uid": "prometheus"},
+      "description": "Recorded estimated cost and cache-savings rates. Only exact validated DeepInfra pricing contributes.",
+      "fieldConfig": {"defaults": {"decimals": 8, "unit": "currencyUSD"}, "overrides": []},
+      "gridPos": {"h": 8, "w": 8, "x": 16, "y": 5},
+      "id": 10,
+      "options": {"legend": {"calcs": ["mean", "max"], "displayMode": "table", "placement": "bottom", "showLegend": true}, "tooltip": {"mode": "multi", "sort": "desc"}},
+      "targets": [
+        {"editorMode": "code", "expr": "sum by (gen_ai_backend, gen_ai_original_model) (agent_router:estimated_cost_usd_per_second:rate5m{gen_ai_backend=~\"$backend\", gen_ai_original_model=~\"$model\"})", "legendFormat": "cost {{gen_ai_backend}} / {{gen_ai_original_model}}", "refId": "A"},
+        {"editorMode": "code", "expr": "sum by (gen_ai_backend, gen_ai_original_model) (agent_router:cache_savings_usd_per_second:rate5m{gen_ai_backend=~\"$backend\", gen_ai_original_model=~\"$model\"})", "legendFormat": "savings {{gen_ai_backend}} / {{gen_ai_original_model}}", "refId": "B"}
+      ],
+      "title": "Estimated USD per Second",
+      "type": "timeseries"
+    },
+    {
+      "collapsed": false,
+      "gridPos": {"h": 1, "w": 24, "x": 0, "y": 13},
+      "id": 11,
+      "panels": [],
+      "title": "Latency and Generation Speed",
+      "type": "row"
+    },
+    {
+      "datasource": {"type": "prometheus", "uid": "prometheus"},
+      "fieldConfig": {"defaults": {"unit": "s"}, "overrides": []},
+      "gridPos": {"h": 9, "w": 8, "x": 0, "y": 14},
+      "id": 12,
+      "options": {"legend": {"calcs": ["mean", "max"], "displayMode": "table", "placement": "bottom", "showLegend": true}, "tooltip": {"mode": "multi", "sort": "desc"}},
+      "targets": [
+        {"editorMode": "code", "expr": "sum(rate(gen_ai_server_request_duration_seconds_sum{gen_ai_backend=~\"$backend\", gen_ai_original_model=~\"$model\", error_type=\"\"}[$__rate_interval])) / sum(rate(gen_ai_server_request_duration_seconds_count{gen_ai_backend=~\"$backend\", gen_ai_original_model=~\"$model\", error_type=\"\"}[$__rate_interval]))", "legendFormat": "average", "refId": "A"},
+        {"editorMode": "code", "expr": "histogram_quantile(0.5, sum by (le) (rate(gen_ai_server_request_duration_seconds_bucket{gen_ai_backend=~\"$backend\", gen_ai_original_model=~\"$model\", error_type=\"\"}[$__rate_interval])))", "legendFormat": "p50", "refId": "B"},
+        {"editorMode": "code", "expr": "histogram_quantile(0.95, sum by (le) (rate(gen_ai_server_request_duration_seconds_bucket{gen_ai_backend=~\"$backend\", gen_ai_original_model=~\"$model\", error_type=\"\"}[$__rate_interval])))", "legendFormat": "p95", "refId": "C"},
+        {"editorMode": "code", "expr": "histogram_quantile(0.99, sum by (le) (rate(gen_ai_server_request_duration_seconds_bucket{gen_ai_backend=~\"$backend\", gen_ai_original_model=~\"$model\", error_type=\"\"}[$__rate_interval])))", "legendFormat": "p99", "refId": "D"}
+      ],
+      "title": "Request Duration",
+      "type": "timeseries"
+    },
+    {
+      "datasource": {"type": "prometheus", "uid": "prometheus"},
+      "fieldConfig": {"defaults": {"unit": "s"}, "overrides": []},
+      "gridPos": {"h": 9, "w": 8, "x": 8, "y": 14},
+      "id": 13,
+      "options": {"legend": {"calcs": ["mean", "max"], "displayMode": "table", "placement": "bottom", "showLegend": true}, "tooltip": {"mode": "multi", "sort": "desc"}},
+      "targets": [
+        {"editorMode": "code", "expr": "sum(rate(gen_ai_server_time_to_first_token_seconds_sum{gen_ai_backend=~\"$backend\", gen_ai_original_model=~\"$model\", error_type=\"\"}[$__rate_interval])) / sum(rate(gen_ai_server_time_to_first_token_seconds_count{gen_ai_backend=~\"$backend\", gen_ai_original_model=~\"$model\", error_type=\"\"}[$__rate_interval]))", "legendFormat": "average", "refId": "A"},
+        {"editorMode": "code", "expr": "histogram_quantile(0.5, sum by (le) (rate(gen_ai_server_time_to_first_token_seconds_bucket{gen_ai_backend=~\"$backend\", gen_ai_original_model=~\"$model\", error_type=\"\"}[$__rate_interval])))", "legendFormat": "p50", "refId": "B"},
+        {"editorMode": "code", "expr": "histogram_quantile(0.95, sum by (le) (rate(gen_ai_server_time_to_first_token_seconds_bucket{gen_ai_backend=~\"$backend\", gen_ai_original_model=~\"$model\", error_type=\"\"}[$__rate_interval])))", "legendFormat": "p95", "refId": "C"},
+        {"editorMode": "code", "expr": "histogram_quantile(0.99, sum by (le) (rate(gen_ai_server_time_to_first_token_seconds_bucket{gen_ai_backend=~\"$backend\", gen_ai_original_model=~\"$model\", error_type=\"\"}[$__rate_interval])))", "legendFormat": "p99", "refId": "D"}
+      ],
+      "title": "Time to First Token",
+      "type": "timeseries"
+    },
+    {
+      "datasource": {"type": "prometheus", "uid": "prometheus"},
+      "fieldConfig": {"defaults": {"unit": "s"}, "overrides": []},
+      "gridPos": {"h": 9, "w": 8, "x": 16, "y": 14},
+      "id": 14,
+      "options": {"legend": {"calcs": ["mean", "max"], "displayMode": "table", "placement": "bottom", "showLegend": true}, "tooltip": {"mode": "multi", "sort": "desc"}},
+      "targets": [
+        {"editorMode": "code", "expr": "sum(rate(gen_ai_server_time_per_output_token_seconds_sum{gen_ai_backend=~\"$backend\", gen_ai_original_model=~\"$model\", error_type=\"\"}[$__rate_interval])) / sum(rate(gen_ai_server_time_per_output_token_seconds_count{gen_ai_backend=~\"$backend\", gen_ai_original_model=~\"$model\", error_type=\"\"}[$__rate_interval]))", "legendFormat": "average", "refId": "A"},
+        {"editorMode": "code", "expr": "histogram_quantile(0.5, sum by (le) (rate(gen_ai_server_time_per_output_token_seconds_bucket{gen_ai_backend=~\"$backend\", gen_ai_original_model=~\"$model\", error_type=\"\"}[$__rate_interval])))", "legendFormat": "p50", "refId": "B"},
+        {"editorMode": "code", "expr": "histogram_quantile(0.95, sum by (le) (rate(gen_ai_server_time_per_output_token_seconds_bucket{gen_ai_backend=~\"$backend\", gen_ai_original_model=~\"$model\", error_type=\"\"}[$__rate_interval])))", "legendFormat": "p95", "refId": "C"},
+        {"editorMode": "code", "expr": "histogram_quantile(0.99, sum by (le) (rate(gen_ai_server_time_per_output_token_seconds_bucket{gen_ai_backend=~\"$backend\", gen_ai_original_model=~\"$model\", error_type=\"\"}[$__rate_interval])))", "legendFormat": "p99", "refId": "D"}
+      ],
+      "title": "Time per Output Token",
+      "type": "timeseries"
+    },
+    {
+      "datasource": {"type": "prometheus", "uid": "prometheus"},
+      "description": "Inverse of the average time-per-output-token observation; this is implied generation speed, not provider-reported throughput.",
+      "fieldConfig": {"defaults": {"decimals": 1, "unit": "tps"}, "overrides": []},
+      "gridPos": {"h": 6, "w": 8, "x": 0, "y": 23},
+      "id": 15,
+      "options": {"legend": {"calcs": ["mean", "max"], "displayMode": "table", "placement": "bottom", "showLegend": true}, "tooltip": {"mode": "multi", "sort": "desc"}},
+      "targets": [{"editorMode": "code", "expr": "sum(rate(gen_ai_server_time_per_output_token_seconds_count{gen_ai_backend=~\"$backend\", gen_ai_original_model=~\"$model\", error_type=\"\"}[$__rate_interval])) / sum(rate(gen_ai_server_time_per_output_token_seconds_sum{gen_ai_backend=~\"$backend\", gen_ai_original_model=~\"$model\", error_type=\"\"}[$__rate_interval]))", "legendFormat": "implied tokens/s", "refId": "A"}],
+      "title": "Implied Generation Speed",
+      "type": "timeseries"
+    },
+    {
+      "datasource": {"type": "prometheus", "uid": "prometheus"},
+      "description": "Exact backend/resolved-model combinations lacking prices. The original-model filter does not apply because pricing keys on the resolved request model.",
+      "fieldConfig": {"defaults": {}, "overrides": []},
+      "gridPos": {"h": 6, "w": 16, "x": 8, "y": 23},
+      "id": 16,
+      "options": {"cellHeight": "sm", "footer": {"countRows": false, "fields": "", "reducer": ["sum"], "show": false}, "showHeader": true},
+      "targets": [{"editorMode": "code", "expr": "agent_router:pricing_missing{gen_ai_backend=~\"$backend\"}", "format": "table", "instant": true, "legendFormat": "", "refId": "A"}],
+      "title": "Traffic with Missing Pricing",
+      "transformations": [{"id": "organize", "options": {"excludeByName": {"Time": true, "__name__": true}, "renameByName": {"Value": "Missing price", "gen_ai_backend": "Backend", "gen_ai_request_model": "Resolved model"}}}],
+      "type": "table"
+    },
+    {
+      "collapsed": false,
+      "gridPos": {"h": 1, "w": 24, "x": 0, "y": 29},
+      "id": 17,
+      "panels": [],
+      "title": "Envoy and Scrape Health",
+      "type": "row"
+    },
+    {
+      "datasource": {"type": "prometheus", "uid": "prometheus"},
+      "description": "Retries by Agent Router HTTPRoute cluster. These metrics do not prove provider failover.",
+      "fieldConfig": {"defaults": {"unit": "reqps"}, "overrides": []},
+      "gridPos": {"h": 8, "w": 8, "x": 0, "y": 30},
+      "id": 18,
+      "options": {"legend": {"calcs": ["sum"], "displayMode": "table", "placement": "bottom", "showLegend": true}, "tooltip": {"mode": "multi", "sort": "desc"}},
+      "targets": [
+        {"editorMode": "code", "expr": "sum by (envoy_cluster_name) (rate(envoy_cluster_upstream_rq_retry{namespace=\"envoy-gateway-system\", job=\"envoy-gateway-system/envoy-proxy\", envoy_cluster_name=~\"httproute/agent-router/.*/rule/0\"}[$__rate_interval]))", "legendFormat": "retries {{envoy_cluster_name}}", "refId": "A"},
+        {"editorMode": "code", "expr": "sum by (envoy_cluster_name) (rate(envoy_cluster_upstream_rq_retry_success{namespace=\"envoy-gateway-system\", job=\"envoy-gateway-system/envoy-proxy\", envoy_cluster_name=~\"httproute/agent-router/.*/rule/0\"}[$__rate_interval]))", "legendFormat": "successful {{envoy_cluster_name}}", "refId": "B"}
+      ],
+      "title": "Envoy Retries",
+      "type": "timeseries"
+    },
+    {
+      "datasource": {"type": "prometheus", "uid": "prometheus"},
+      "description": "Envoy counter for pending requests failed because a host was ejected or unavailable; it does not identify provider failover.",
+      "fieldConfig": {"defaults": {"unit": "reqps"}, "overrides": []},
+      "gridPos": {"h": 8, "w": 8, "x": 8, "y": 30},
+      "id": 19,
+      "options": {"legend": {"calcs": ["sum"], "displayMode": "table", "placement": "bottom", "showLegend": true}, "tooltip": {"mode": "multi", "sort": "desc"}},
+      "targets": [{"editorMode": "code", "expr": "sum by (envoy_cluster_name) (rate(envoy_cluster_upstream_rq_pending_failure_eject{namespace=\"envoy-gateway-system\", job=\"envoy-gateway-system/envoy-proxy\", envoy_cluster_name=~\"httproute/agent-router/.*/rule/0\"}[$__rate_interval]))", "legendFormat": "{{envoy_cluster_name}}", "refId": "A"}],
+      "title": "Pending Failure / Eject Rate",
+      "type": "timeseries"
+    },
+    {
+      "datasource": {"type": "prometheus", "uid": "prometheus"},
+      "description": "Healthy members reported by each Agent Router route cluster.",
+      "fieldConfig": {"defaults": {"min": 0, "unit": "short"}, "overrides": []},
+      "gridPos": {"h": 8, "w": 8, "x": 16, "y": 30},
+      "id": 20,
+      "options": {"legend": {"calcs": ["min", "max"], "displayMode": "table", "placement": "bottom", "showLegend": true}, "tooltip": {"mode": "multi", "sort": "desc"}},
+      "targets": [{"editorMode": "code", "expr": "sum by (envoy_cluster_name) (envoy_cluster_membership_healthy{namespace=\"envoy-gateway-system\", job=\"envoy-gateway-system/envoy-proxy\", envoy_cluster_name=~\"httproute/agent-router/.*/rule/0\"})", "legendFormat": "{{envoy_cluster_name}}", "refId": "A"}],
+      "title": "Healthy Upstream Members",
+      "type": "timeseries"
+    },
+    {
+      "datasource": {"type": "prometheus", "uid": "prometheus"},
+      "description": "Prometheus scrape health for the Envoy proxy and AI Gateway extproc targets.",
+      "fieldConfig": {"defaults": {"color": {"mode": "thresholds"}, "mappings": [{"options": {"0": {"color": "red", "text": "DOWN"}, "1": {"color": "green", "text": "UP"}}, "type": "value"}], "max": 1, "min": 0, "thresholds": {"mode": "absolute", "steps": [{"color": "red", "value": null}, {"color": "green", "value": 1}]}, "unit": "short"}, "overrides": []},
+      "gridPos": {"h": 6, "w": 12, "x": 0, "y": 38},
+      "id": 21,
+      "options": {"colorMode": "background", "graphMode": "area", "justifyMode": "auto", "orientation": "horizontal", "reduceOptions": {"calcs": ["lastNotNull"], "fields": "", "values": false}, "textMode": "auto"},
+      "targets": [{"editorMode": "code", "expr": "min by (job) (up{namespace=\"envoy-gateway-system\", job=~\"envoy-gateway-system/(envoy-proxy|agent-router-extproc)\"})", "legendFormat": "{{job}}", "refId": "A"}],
+      "title": "Scrape Health",
+      "type": "stat"
+    },
+    {
+      "datasource": {"type": "prometheus", "uid": "prometheus"},
+      "description": "Number of currently scraped targets for the Envoy proxy and AI Gateway extproc jobs.",
+      "fieldConfig": {"defaults": {"min": 0, "unit": "short"}, "overrides": []},
+      "gridPos": {"h": 6, "w": 12, "x": 12, "y": 38},
+      "id": 22,
+      "options": {"legend": {"calcs": ["lastNotNull"], "displayMode": "table", "placement": "bottom", "showLegend": true}, "tooltip": {"mode": "multi", "sort": "desc"}},
+      "targets": [{"editorMode": "code", "expr": "count by (job) (up{namespace=\"envoy-gateway-system\", job=~\"envoy-gateway-system/(envoy-proxy|agent-router-extproc)\"})", "legendFormat": "{{job}}", "refId": "A"}],
+      "title": "Scrape Targets",
+      "type": "timeseries"
+    }
+  ],
+  "refresh": "30s",
+  "schemaVersion": 39,
+  "tags": ["agent-router", "genai", "envoy"],
+  "templating": {
+    "list": [
+      {
+        "allValue": ".*",
+        "current": {"selected": true, "text": "All", "value": "$__all"},
+        "datasource": {"type": "prometheus", "uid": "prometheus"},
+        "definition": "label_values(gen_ai_client_token_usage_sum, gen_ai_backend)",
+        "hide": 0,
+        "includeAll": true,
+        "label": "Backend",
+        "multi": true,
+        "name": "backend",
+        "options": [],
+        "query": {"query": "label_values(gen_ai_client_token_usage_sum, gen_ai_backend)", "refId": "PrometheusVariableQueryEditor-VariableQuery"},
+        "refresh": 1,
+        "regex": "",
+        "skipUrlSync": false,
+        "sort": 1,
+        "type": "query"
+      },
+      {
+        "allValue": ".*",
+        "current": {"selected": true, "text": "All", "value": "$__all"},
+        "datasource": {"type": "prometheus", "uid": "prometheus"},
+        "definition": "label_values(gen_ai_client_token_usage_sum{gen_ai_backend=~\"$backend\"}, gen_ai_original_model)",
+        "hide": 0,
+        "includeAll": true,
+        "label": "Model",
+        "multi": true,
+        "name": "model",
+        "options": [],
+        "query": {"query": "label_values(gen_ai_client_token_usage_sum{gen_ai_backend=~\"$backend\"}, gen_ai_original_model)", "refId": "PrometheusVariableQueryEditor-VariableQuery"},
+        "refresh": 1,
+        "regex": "",
+        "skipUrlSync": false,
+        "sort": 1,
+        "type": "query"
+      }
+    ]
+  },
+  "time": {"from": "now-24h", "to": "now"},
+  "timepicker": {},
+  "timezone": "browser",
+  "title": "Agent Router",
+  "uid": "agent-router",
+  "version": 1,
+  "weekStart": ""
+}

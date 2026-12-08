@@ -25,6 +25,16 @@ spec:
             - port: "1063"
               protocol: TCP
 
+    # Envoy Gateway ext-proc gRPC on 1063
+    - fromEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: envoy-gateway-system
+            k8s:control-plane: envoy-gateway
+      toPorts:
+        - ports:
+            - port: "1063"
+              protocol: TCP
+
     # Prometheus scraping on 8080
     - fromEndpoints:
         - matchLabels:

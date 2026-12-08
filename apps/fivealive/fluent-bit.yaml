@@ -55,6 +55,8 @@ spec:
             Keep_Log             Off
             K8S-Logging.Parser   On
             K8S-Logging.Exclude  On
+            Cache_Use_Docker_Id  On
+            Kube_Meta_Cache_TTL  300s
 
         [FILTER]
             Name    modify

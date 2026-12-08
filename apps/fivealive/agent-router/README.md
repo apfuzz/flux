@@ -1,8 +1,8 @@
 # Agent Router
 
-Agent Router is the production OpenAI-compatible inference entry point for OpenCode on the fivealive cluster. It exposes one stable model, `deepseek-flash`, and routes requests to DeepInfra first, then Fireworks when the primary provider is unavailable.
+Agent Router is the production OpenAI-compatible inference endpoint for OpenCode on the `fivealive` cluster. It gives clients one authenticated API, a stable logical model name, prioritized routing across DeepInfra and Fireworks, and centralized telemetry.
 
-This document describes the configuration committed in this repository and the production validation completed on December 6, 2026. The manifests are the source of truth; validation results below are recorded observations, not continuous guarantees.
+The GitOps manifests are the source of truth. This document explains how the deployed pieces work together and how to operate them without duplicating every manifest field.
 
 ## Architecture
 
@@ -11,70 +11,90 @@ OpenCode
   |
   | HTTPS + Authorization: Bearer $AGENT_ROUTER_API_KEY
   v
-ai-gateway.gangsterkitties.com
+https://ai-gateway.gangsterkitties.com/v1
   |
   v
-Envoy Gateway (2 replicas, fivealive)
-  |
-  +-- model: deepseek-flash
-  |     +-- priority 0 --> DeepInfra
-  |     |                  deepseek-ai/DeepSeek-V4.1-Flash-1017
-  |     +-- priority 1 --> Fireworks
-  |                        accounts/fireworks/models/deepseek-v4p1-flash-1017
-  |
-  +-- exact provider model IDs --> direct route to the selected provider
+Cilium LoadBalancer -> Envoy proxy replicas
+                         |
+                         +-- Envoy AI Gateway external processor
+                         |     model translation, backend attribution,
+                         |     token and latency telemetry
+                         |
+                         +-- DeepInfra  https://api.deepinfra.com/v1/openai
+                         |
+                         +-- Fireworks  https://api.fireworks.ai/inference/v1
 ```
 
-| Component | Configuration |
+| Component | Production configuration |
 | --- | --- |
-| Envoy Gateway | v1.10.0 |
-| Envoy AI Gateway | v1.3.0 |
-| Public API | `https://ai-gateway.gangsterkitties.com/v1` |
-| Load balancer address | `10.0.101.251` |
-| Gateway replicas | 2, spread across Kubernetes nodes |
-| Pod disruption budget | `minAvailable: 1` |
-| TLS | Terminated at the Gateway with the `cert-manager/wildcard` secret |
-| DNS | ExternalDNS publishes the gateway target |
-| Metrics | Prometheus monitors for both controllers, Envoy, and AI Gateway ext-proc |
+| Envoy Gateway | `v1.10.0`; manages the Gateway API data plane |
+| Envoy AI Gateway | `v1.3.0`; provides AI routes, model translation, provider authentication, and GenAI telemetry |
+| API endpoint | `https://ai-gateway.gangsterkitties.com/v1` |
+| Load-balancer address | `10.0.101.251` |
+| Gateway replicas | Two Envoy pods spread across Kubernetes nodes |
+| Disruption budget | `minAvailable: 1` |
+| TLS | Terminated by the Gateway using `cert-manager/wildcard` |
+| Client authentication | Gateway `SecurityPolicy` with a Vault-backed API key |
+| Provider authentication | Per-provider `BackendSecurityPolicy` with Vault-backed API keys |
 
-Flux installs Envoy Gateway and Envoy AI Gateway in their own namespaces. Application backends, routes, policies, and ExternalSecrets live in `agent-router`. The AI Gateway controller watches only `agent-router`, `envoy-gateway-system`, and `envoy-ai-gateway-system`.
+The Envoy Gateway controller runs in `envoy-gateway-system`; the Envoy AI Gateway controller runs in `envoy-ai-gateway-system`; routes and policies live in `agent-router`. The AI Gateway controller watches only these three namespaces. The proxy pods contain Envoy and the AI Gateway external processor.
 
-The Envoy deployment requests 100m CPU and 128 MiB memory per proxy. The AI Gateway external processor requests 50m CPU and 64 MiB memory. These are requests, not limits.
+The Gateway accepts same-namespace routes only. ExternalDNS publishes `ai-gateway.gangsterkitties.com` through the Gateway target, and Cilium assigns the requested load-balancer address.
 
-## Routing
+### Authentication and secrets
 
-Clients use the OpenAI-compatible `/v1/chat/completions` endpoint. Envoy AI Gateway extracts the request model into the `x-ai-eg-model` routing header.
+The gateway requires:
 
-| Client model | Backend | Upstream model | Purpose |
-| --- | --- | --- | --- |
-| `deepseek-flash` | DeepInfra, priority 0 | `deepseek-ai/DeepSeek-V4.1-Flash-1017` | Normal failover route |
-| `deepseek-flash` | Fireworks, priority 1 | `accounts/fireworks/models/deepseek-v4p1-flash-1017` | Automatic fallback |
-| `deepseek-ai/DeepSeek-V4.1-Flash-1017` | DeepInfra only | unchanged | Explicit provider selection |
-| `accounts/fireworks/models/deepseek-v4p1-flash-1017` | Fireworks only | unchanged | Explicit provider selection |
+```text
+Authorization: Bearer <AGENT_ROUTER_API_KEY>
+```
 
-DeepInfra uses `https://api.deepinfra.com/v1/openai`. Fireworks uses `https://api.fireworks.ai/inference/v1`. Both backends use port 443, system CA validation, and hostname verification.
+`SecurityPolicy/agent-router-auth` validates the header against the `opencode` entry in `Secret/agent-router-client-keys`. `sanitize: true` removes that client credential before the request is sent upstream. Provider credentials are added independently by the backend security policies.
 
-Use `deepseek-flash` normally. Provider-specific gateway models are useful for diagnosis and controlled comparisons because they bypass failover while retaining gateway authentication, TLS, and request processing.
+No secret value is stored in Git:
 
-## Authentication and secret management
-
-No API key value is stored in Git. External Secrets Operator reads three properties from the `vault-backend` ClusterSecretStore:
-
-| Vault property | Kubernetes Secret | Consumer |
+| Vault property | Kubernetes Secret | Purpose |
 | --- | --- | --- |
-| `AGENT_ROUTER_API_KEY` | `agent-router-client-keys` | Gateway client authentication |
-| `DEEPINFRA_API_KEY` | `deepinfra-api-key` | DeepInfra BackendSecurityPolicy |
-| `FIREWORKS_API_KEY` | `fireworks-api-key` | Fireworks BackendSecurityPolicy |
+| `AGENT_ROUTER_API_KEY` | `agent-router-client-keys` | Client authentication |
+| `DEEPINFRA_API_KEY` | `deepinfra-api-key` | DeepInfra upstream authentication |
+| `FIREWORKS_API_KEY` | `fireworks-api-key` | Fireworks upstream authentication |
 
-The client secret is rendered with key name `opencode`, the credential name accepted by the Gateway SecurityPolicy. Provider keys are injected upstream by BackendSecurityPolicies. Clients never receive or send provider credentials.
+External Secrets Operator reads these properties through `ClusterSecretStore/vault-backend`. Rotate credentials in Vault, confirm the corresponding `ExternalSecret` becomes Ready, and test the affected path. Never put secret values in manifests, logs, tickets, or shell history.
 
-The gateway requires `Authorization: Bearer <AGENT_ROUTER_API_KEY>`. The SecurityPolicy sanitizes the credential after validation, so the client bearer token is not forwarded upstream. Requests without a valid client key were confirmed rejected during validation.
+## Routing and failover
 
-To rotate a credential, update the matching Vault property and allow External Secrets Operator to refresh the Kubernetes Secret. Verify Secret readiness and a test request; never put the value in a manifest, command history, issue, or this document.
+Envoy AI Gateway extracts the request's OpenAI model into `x-ai-eg-model`. Three `AIGatewayRoute` objects provide one logical route and two dedicated provider routes:
 
-## OpenCode configuration
+| Client model | Backend order | Upstream model | Behavior |
+| --- | --- | --- | --- |
+| `deepseek-flash` | DeepInfra priority 0, Fireworks priority 1 | Provider-specific override | Normal production route with fallback |
+| `deepseek-ai/DeepSeek-V4.1-Flash-1017` | DeepInfra only | Unchanged | Dedicated DeepInfra diagnosis or comparison |
+| `accounts/fireworks/models/deepseek-v4p1-flash-1017` | Fireworks only | Unchanged | Dedicated Fireworks diagnosis or comparison |
 
-The validated local OpenCode configuration uses Agent Router by default and reads credentials from the environment:
+The logical route rewrites `deepseek-flash` to the provider's actual model ID:
+
+- DeepInfra: `deepseek-ai/DeepSeek-V4.1-Flash-1017`
+- Fireworks: `accounts/fireworks/models/deepseek-v4p1-flash-1017`
+
+Both providers use TCP 443 with system CA validation and hostname verification. The dedicated routes bypass priority failover but retain gateway TLS, client authentication, provider credential injection, request processing, and telemetry.
+
+### Retry policy
+
+`BackendTrafficPolicy/deepseek-flash` applies only to the generated logical-route `HTTPRoute`:
+
+- one attempt per priority;
+- one retry, which permits the next priority to be attempted;
+- retry triggers for connection failures and HTTP 429, 500, 502, 503, and 504;
+- a 30-second per-retry timeout; and
+- exponential backoff from 100 ms to 1 second.
+
+The normal path is DeepInfra first, then Fireworks after a qualifying failure. Successful primary responses are not duplicated. Provider-specific routes do not use this failover policy.
+
+AI Gateway telemetry has been validated to attribute a successful logical-route fallback to `gen_ai_original_model="deepseek-flash"` and `gen_ai_backend="agent-router/fireworks"`. Envoy retry counters describe proxy retry activity, not provider attribution; see [Reliability semantics](#reliability-semantics).
+
+## OpenCode client configuration
+
+Use the OpenAI-compatible provider and read the gateway credential from the environment:
 
 ```json
 {
@@ -103,13 +123,14 @@ The validated local OpenCode configuration uses Agent Router by default and read
 }
 ```
 
-Set `AGENT_ROUTER_API_KEY` in the environment that launches OpenCode. Normal use requires only this client key:
+Set `AGENT_ROUTER_API_KEY` in the environment that launches OpenCode. Normal requests should use the logical model:
 
 ```bash
-opencode run --model agent-router/deepseek-flash "Reply with exactly OK"
+opencode run --model agent-router/deepseek-flash \
+  "Reply with exactly OK"
 ```
 
-Force a provider through the gateway with:
+Use a dedicated provider route when isolating routing or provider behavior:
 
 ```bash
 opencode run \
@@ -121,163 +142,261 @@ opencode run \
   "Reply with exactly OK"
 ```
 
-The validated config also keeps direct DeepInfra and Fireworks providers as an emergency bypass, using the URLs above with `DEEPINFRA_API_KEY` and `FIREWORKS_API_KEY`. Direct bypass is intentionally outside Agent Router and loses centralized client authentication, routing, failover, and gateway telemetry. Use it only when the gateway path itself is unavailable.
+The gateway key is distinct from both provider keys. Clients must not send `DEEPINFRA_API_KEY` or `FIREWORKS_API_KEY` to Agent Router.
 
-## Retry and failover
+## Network policies
 
-The `deepseek-flash` BackendTrafficPolicy is attached to generated `HTTPRoute/deepseek-flash` and configures:
+Cilium policies select the two controllers and the Agent Router proxy pods. A cluster-wide policy already provides DNS access to CoreDNS; the policies here allow the application-specific flows:
 
-- one attempt per priority;
-- one retry, allowing the next priority to be attempted;
-- retries for connection failures and status codes 429, 500, 502, 503, and 504;
-- per-retry timeout of 30 seconds; and
-- exponential backoff from 100 ms to 1 second.
+| Workload | Direction | Required connectivity |
+| --- | --- | --- |
+| Envoy proxy | Ingress | Public HTTPS through the load balancer to pod port 10443 |
+| Envoy proxy | Ingress | Kubelet probes on 19002, 19003, and 1064 |
+| Envoy proxy | Ingress | Prometheus scrapes on 19001 and 1064 |
+| Envoy proxy | Egress | Envoy Gateway xDS on 18000; provider HTTPS on 443 |
+| Envoy Gateway controller | Ingress | Proxy xDS on 18000; host probes/webhook on 8081 and 9443; Prometheus on 19001 |
+| Envoy Gateway controller | Egress | Kubernetes API on 6443; AI Gateway extension manager on 1063 |
+| AI Gateway controller | Ingress | Host webhook/probes and Envoy Gateway extension traffic on 9443/1063; Prometheus on 8080 |
+| AI Gateway controller | Egress | Kubernetes API on 6443 |
 
-The expected path is DeepInfra first and Fireworks after a qualifying failure. A successful primary response is not duplicated. Once DeepInfra recovers, subsequent requests automatically return to it; there is no manual failback step or persistent circuit-breaker state in these manifests.
+Adding an egress rule makes that selected workload deny-by-default for other egress. When changing components, ports, or labels, update the corresponding policy in the same change and verify Cilium drops before assuming an application failure.
 
-If both providers are unavailable, the gateway returns a structured 5xx after bounded upstream attempts. The observed dual connection-timeout test took about 20 seconds, consistent with two roughly 10-second connection attempts in that test. This is not a configured 20-second service-level objective.
+## Observability
 
-## Operational validation
+### Prometheus and Thanos
 
-The following tests were completed against fivealive on December 6, 2026.
+Four monitors collect the control-plane and data-plane telemetry:
 
-| Validation | Result |
+| Monitor | Target |
 | --- | --- |
-| Normal OpenCode request through `deepseek-flash` | Passed |
-| Primary routing to DeepInfra | Passed |
-| Automatic failover to Fireworks and return to DeepInfra | Passed |
-| Explicit DeepInfra and Fireworks gateway routes | Passed |
-| Tool calling through both providers | Passed |
-| SSE streaming through failover and both direct gateway routes | Passed |
-| Missing/invalid client key rejection | Passed |
-| Failover within an existing stateful agent session | Passed |
-| Gateway replica replacement under load | Passed: 39/39 inference requests succeeded |
-| Complete provider outage | Passed: structured HTTP 503 in 20.121 seconds |
-| Recovery after restoring both providers | Passed: HTTP 200 in 0.528 seconds |
+| `ServiceMonitor/envoy-gateway` | Envoy Gateway controller `/metrics` |
+| `ServiceMonitor/agent-router` | Envoy AI Gateway controller `/metrics` |
+| `PodMonitor/envoy-proxy` | Envoy `/stats/prometheus` on port `metrics` |
+| `PodMonitor/agent-router-extproc` | AI Gateway external processor `/metrics` on `aigw-admin` |
 
-During the replica test, one of two gateway pods was removed. The surviving pod remained healthy, all 39 requests succeeded without significant observed latency degradation, and Kubernetes created a replacement on another node. The final observed state was two `3/3 Running` pods with zero restarts across `fivealive-02` and `fivealive-03`.
+All monitors carry `release: kps`. `PrometheusRule/agent-router.rules` uses the same label, matching the deployed Prometheus rule selector. Prometheus retains local data for a short period; Thanos Query provides the historical view at `https://thanos.gangsterkitties.com` and is the datasource behind Grafana's `prometheus` UID.
 
-For the full outage test, both Backend ports were temporarily changed from 443 to 1 while Flux application reconciliation was suspended. The gateway returned:
-
-```json
-{
-  "type": "error",
-  "error": {
-    "type": "OpenAIBackendError",
-    "code": "503",
-    "message": "upstream connect error or disconnect/reset before headers. retried and the latest reset reason: connection timeout"
-  }
-}
-```
-
-The Backends were restored to port 443, Flux was resumed and reconciled to Git, and the next request succeeded through DeepInfra in 0.528 seconds. These point-in-time tests validate the exercised paths, not every possible failure mode.
-
-## Routine checks
+Useful read-only queries:
 
 ```bash
-# Flux and releases
+# Current scrape health
+curl -fsSG 'https://prometheus.gangsterkitties.com/api/v1/query' \
+  --data-urlencode 'query=up{namespace="envoy-gateway-system",job=~"envoy-gateway-system/(envoy-proxy|agent-router-extproc)"}' | jq
+
+# Historical successful requests by logical route and backend
+curl -fsSG 'https://thanos.gangsterkitties.com/api/v1/query' \
+  --data-urlencode 'query=sum by (gen_ai_backend) (increase(gen_ai_server_request_duration_seconds_count{gen_ai_original_model="deepseek-flash",error_type=""}[24h]))' | jq
+```
+
+### Grafana
+
+Grafana at `https://grafana.gangsterkitties.com` loads the `Agent Router` dashboard from `apps/fivealive/kps/dashboards/agent-router.json`. Backend and original-model variables filter the general usage panels. Fixed logical-route reliability panels intentionally use exact route labels so provider filters cannot turn dedicated provider traffic into fallback traffic.
+
+The dashboard covers:
+
+- requests, errors, token rates, cache hit ratio, and latency distributions;
+- implied generation speed;
+- usage-based cost, cache savings, and rolling 24-hour totals;
+- successful fallback attribution and percentage;
+- Envoy retry, successful-retry, retry-limit, pending-failure/eject, and upstream-health metrics; and
+- Prometheus scrape health.
+
+### Loki access logs
+
+Fluent Bit tails Kubernetes container logs and sends them to Loki tenant `1`. Envoy access logs are available with labels including `namespace="envoy-gateway-system"`, `service_name="envoy"`, and `container="envoy"`. They contain request, response, and upstream-cluster context and have independently corroborated successful failovers.
+
+Count recent access-log entries without returning their contents:
+
+```bash
+curl -fsSG -H 'X-Scope-OrgID: 1' \
+  'https://loki.gangsterkitties.com/loki/api/v1/query' \
+  --data-urlencode 'query=sum(count_over_time({namespace="envoy-gateway-system",container="envoy"} |= "response_code" [15m]))' | jq
+```
+
+Use Loki for request-level investigation and Prometheus/Thanos for aggregated rates and counters. Do not assume their retention, sampling, or aggregation boundaries are identical.
+
+## Token accounting
+
+AI Gateway exports `gen_ai_client_token_usage_sum` with backend, original model, resolved request model, and token type labels. Provider behavior has been validated for streaming, non-streaming, and cached requests.
+
+| Token type | Interpretation |
+| --- | --- |
+| `input` | Inclusive input tokens; already contains cached input tokens |
+| `cached_input` | The cached subset of `input` |
+| `output` | Inclusive output tokens; already contains reasoning tokens |
+| `reasoning` | Diagnostic breakdown; do not add it to `output` |
+| `cache_creation_input` | Exported breakdown when present; not added to the billable calculation |
+
+The non-overlapping dashboard and cost classes are:
+
+```text
+uncached input = max(input - cached_input, 0)
+cached input   = cached_input
+output         = output
+```
+
+Do not sum `input + cached_input` or `output + reasoning`; either operation double-counts tokens.
+
+## Cost accounting
+
+The recording rules maintain static effective prices for the exact backend and resolved model pair:
+
+| Provider | Resolved model | Uncached input / M | Cached input / M | Output / M |
+| --- | --- | ---: | ---: | ---: |
+| DeepInfra | `deepseek-ai/DeepSeek-V4.1-Flash-1017` | $0.098 | $0.00294 | $0.294 |
+| Fireworks | `accounts/fireworks/models/deepseek-v4p1-flash-1017` | $0.30 | $0.006 | $1.20 |
+
+Estimated cost uses reset-aware five-minute token rates:
+
+```text
+estimated USD = (
+  uncached_input_tokens * uncached_input_price
+  + cached_input_tokens * cached_input_price
+  + output_tokens * output_price
+) / 1,000,000
+```
+
+Estimated cache savings are:
+
+```text
+cached_input_tokens * (uncached_input_price - cached_input_price) / 1,000,000
+```
+
+The rule group evaluates every minute. Dashboard totals integrate the recorded cost rate, so scrape gaps, rule timing, counter visibility, and Thanos downsampling can affect historical totals. Prices are not retroactively reapplied to previously recorded cost samples.
+
+Pricing is intentionally static: the rules do not discover dynamic pricing, promotional discounts, account-specific terms, taxes, or provider-side adjustments. These values must be updated when provider pricing or model IDs change. `agent_router:pricing_missing` exposes exact backend/resolved-model combinations that emit billable token metrics but do not have a configured price.
+
+These values are usage-based estimates for operational visibility. They are not invoices and are not reconciled against provider charges or billing exports.
+
+## Reliability semantics
+
+The dashboard uses two different telemetry families deliberately:
+
+- **Successful fallback attribution** comes from AI Gateway request metrics. A successful fallback is a successful request with `gen_ai_original_model="deepseek-flash"` and `gen_ai_backend="agent-router/fireworks"`. Dedicated Fireworks requests have the provider model ID as the original model and are excluded.
+- **Retry activity** comes from Envoy counters for `httproute/agent-router/deepseek-flash/rule/0`, including retry attempts, successful retries, retry-limit exhaustion, and pending-failure/eject behavior.
+
+Successful fallback attribution has been validated, and Loki access logs independently corroborate the failover path. However, Envoy retry counts and AI Gateway request counts do not reconcile exactly at request level. Counter aggregation, retry semantics, scrape boundaries, and the distinct instrumentation layers prevent a one-to-one mapping.
+
+Therefore:
+
+- a successful retry is not automatically a provider failover;
+- a retry counter must not be used as the fallback count;
+- fallback percentage uses successful AI Gateway requests through the logical route as its denominator; and
+- provider availability conclusions should combine AI Gateway attribution, Envoy health/retry metrics, and access logs.
+
+Prometheus `increase()` may extrapolate fractional counter values at range boundaries. Grafana displays reliability event counts with zero decimals, but this presentation does not make the underlying estimate an exact request ledger.
+
+## Troubleshooting
+
+All Kubernetes commands must use the `fivealive` context. The commands below are read-only.
+
+### Deployment and Gateway status
+
+```bash
 flux --context fivealive get kustomizations
 flux --context fivealive get helmreleases -A
 
-# Gateway acceptance and address
-kubectl --context fivealive -n agent-router get gateway agent-router
+kubectl --context fivealive -n agent-router get gateway agent-router -o wide
+kubectl --context fivealive -n agent-router describe gateway agent-router
 kubectl --context fivealive get gatewayclass agent-router
 
-# Routes, policies, and backends
-kubectl --context fivealive -n agent-router get \
-  aigatewayroute,httproute,backend,backendtlspolicy,backendtrafficpolicy,securitypolicy
-kubectl --context fivealive -n agent-router describe aigatewayroute deepseek-flash
-
-# Gateway replicas and placement
 kubectl --context fivealive -n envoy-gateway-system get pods \
   -l gateway.envoyproxy.io/owning-gateway-name=agent-router -o wide
+```
 
-# Secret synchronization without displaying values
+The Gateway should be `Accepted=True` and `Programmed=True`, with address `10.0.101.251` and both proxy replicas Ready.
+
+### Authentication failures
+
+For HTTP 401 responses:
+
+```bash
 kubectl --context fivealive -n agent-router get externalsecret
 kubectl --context fivealive -n agent-router describe externalsecret \
   agent-router-client-keys
+
+# Print key names only, never values.
+kubectl --context fivealive -n agent-router get secret \
+  agent-router-client-keys -o json | jq -r '.data | keys[]'
 ```
 
-Minimal API test:
+Confirm that OpenCode receives `AGENT_ROUTER_API_KEY`, the header includes the literal `Bearer ` prefix, and the generated Secret contains the `opencode` key. Do not test with either provider credential.
+
+### Routing and backend connectivity
+
+```bash
+kubectl --context fivealive -n agent-router get \
+  aigatewayroute,httproute,backend,backendtlspolicy,backendtrafficpolicy,securitypolicy
+
+kubectl --context fivealive -n agent-router describe aigatewayroute deepseek-flash
+kubectl --context fivealive -n agent-router describe httproute deepseek-flash
+kubectl --context fivealive -n agent-router describe backendtlspolicy deepinfra
+kubectl --context fivealive -n agent-router describe backendtlspolicy fireworks
+```
+
+An unrecognized model will not match a route. Test the logical route and each dedicated provider route to distinguish route/failover problems from a provider-specific failure. Confirm the Backends still point to the expected FQDN on port 443 and that TLS policy conditions are accepted.
+
+### Inference request
 
 ```bash
 curl -sS --max-time 90 \
   -w '\nHTTP %{http_code}\nTotal time: %{time_total}s\n' \
-  https://ai-gateway.gangsterkitties.com/v1/chat/completions \
+  'https://ai-gateway.gangsterkitties.com/v1/chat/completions' \
   -H 'Content-Type: application/json' \
   -H "Authorization: Bearer ${AGENT_ROUTER_API_KEY}" \
   -d '{"model":"deepseek-flash","messages":[{"role":"user","content":"Reply with exactly OK"}],"max_tokens":64}'
 ```
 
-## Troubleshooting
+For a 5xx or timeout, repeat with each dedicated provider model. A failure on one dedicated route but not the other points to that provider path; failure on both can indicate provider connectivity, credentials, TLS, or gateway data-plane problems.
 
-### HTTP 401
+### Controller and proxy logs
 
-1. Confirm `AGENT_ROUTER_API_KEY` exists in the OpenCode process environment.
-2. Confirm the header includes the literal `Bearer ` prefix.
-3. Check `ExternalSecret/agent-router-client-keys` readiness.
-4. Confirm the generated Secret has key `opencode` without printing its value.
-5. After Vault rotation, wait for or trigger External Secrets reconciliation and retry with the new value.
+```bash
+kubectl --context fivealive -n envoy-gateway-system logs \
+  -l control-plane=envoy-gateway --since=15m
 
-Never substitute either provider API key for the gateway credential.
+kubectl --context fivealive -n envoy-ai-gateway-system logs \
+  -l app.kubernetes.io/name=ai-gateway-helm --since=15m
 
-### HTTP 503 or connection timeout
+kubectl --context fivealive -n envoy-gateway-system logs \
+  -l gateway.envoyproxy.io/owning-gateway-name=agent-router \
+  -c envoy --since=15m
 
-1. Test `deepseek-flash`, then both provider-specific gateway models to isolate the failing path.
-2. Confirm Backend endpoints use port 443 and the expected hostnames.
-3. Inspect `BackendTLSPolicy` status and TLS hostname errors.
-4. Check the provider ExternalSecrets without revealing their values.
-5. Inspect Envoy and AI Gateway controller logs for connection errors, upstream statuses, and translation errors.
-6. Check provider status independently before changing routing.
+kubectl --context fivealive -n envoy-gateway-system logs \
+  -l gateway.envoyproxy.io/owning-gateway-name=agent-router \
+  -c ai-gateway-extproc --since=15m
+```
 
-Repeated connection failures can accumulate timeout penalties. Do not increase retries until worst-case latency and streaming behavior have been tested.
+Look for rejected configuration, xDS or extension-manager connectivity, TLS validation, upstream resets, provider status codes, and request translation errors. Keep the distinction between controller logs, proxy access logs, and provider responses.
 
-### Route rejected or model not found
+### Telemetry gaps
 
-Check the `AIGatewayRoute` Accepted condition and generated HTTPRoute. The model must exactly match one of the three configured IDs. Verify the AI Gateway controller watches `agent-router` and Envoy Gateway can reach its extension manager.
+```bash
+kubectl --context fivealive get servicemonitor,podmonitor -A | \
+  rg 'envoy-gateway|agent-router|envoy-proxy'
 
-### Gateway unavailable
+kubectl --context fivealive -n monitoring get prometheusrule \
+  agent-router.rules --show-labels
 
-Check the Gateway Programmed condition, load-balancer address, DNS, certificate reference, both proxy pods, and PDB. If only the gateway path is failing, use the direct OpenCode providers as the emergency bypass. Restore Git/Flux state rather than leaving live patches.
+kubectl --context fivealive -n monitoring get prometheus \
+  kps-prometheus -o json | jq '.spec.ruleSelector, .spec.ruleNamespaceSelector'
+```
 
-### Metrics or logs missing
-
-Confirm the four monitor resources are accepted by Prometheus and their selectors still match workloads. Metrics collection is declared in Git. Envoy access logs were not reliably visible in Loki during validation and remain follow-up work.
-
-## Poptart proof-of-concept teardown
-
-The earlier Poptart deployment was retired after fivealive passed validation. Removed items included:
-
-- Agent Router client and provider Secrets;
-- Envoy AI Gateway, its CRD release, and Envoy Gateway Helm releases;
-- Envoy Gateway-specific CRDs;
-- the two Envoy namespaces;
-- the topology injector webhook and residual certificate-generation RBAC;
-- the POC GatewayClass, Gateway, and routes; and
-- the former Envoy load-balancer allocation at `10.0.102.251`.
-
-Post-teardown checks found no Envoy/AI Gateway Helm releases or residual Envoy-specific cluster resources. The two remaining CRDs containing `envoy` belonged to Cilium and were intentionally preserved. The existing Cilium Gateway and routes remained programmed.
-
-External DNS records, local POC artifacts, and whether Poptart-only provider credentials should be revoked were not independently verified. The Poptart Cilium LB IP pool still contains a comment/reservation for `10.0.102.251`; cleanup is deferred and must be evaluated separately.
-
-## Known limitations and deferred work
-
-- Mid-stream provider failure and client handling of a complete provider outage were not explicitly validated.
-- Abrupt node failure was not tested; replica validation covered graceful pod removal and replacement.
-- Repeated connection failures can impose roughly one timeout per provider; retry/timeout tuning needs separate testing.
-- Envoy access logs were not reliably available in Loki.
-- Provider reasoning, token consumption, and cost have not been compared systematically.
-- DeepInfra produced inconsistent streaming completion IDs during some tests; impact appeared low.
-- Network policies are a separate workstream and are not present here.
-- Dashboards, alerting, and cost management are separate follow-up workstreams.
+If Prometheus data is current but older dashboard ranges are empty, query Thanos directly. If metrics and access logs disagree, compare the same time window and route labels; do not force reconciliation between Envoy retry counters and AI Gateway request counters.
 
 ## Source of truth
 
-- `gateway.yaml`: GatewayClass, Gateway, EnvoyProxy, traffic policy, and endpoint.
-- `deepseek-flash.yaml`: prioritized route, model overrides, retry/failover.
-- `deepinfra.yaml` and `fireworks.yaml`: upstreams, TLS, provider authentication, and explicit routes.
-- `auth.yaml`: client API-key enforcement.
-- `secrets.yaml`: Vault-backed ExternalSecrets.
-- `monitoring.yaml`: Prometheus monitors.
+| Area | Files |
+| --- | --- |
+| Gateway and data plane | `gateway.yaml` |
+| Logical route and retry policy | `deepseek-flash.yaml` |
+| Provider backends and dedicated routes | `deepinfra.yaml`, `fireworks.yaml` |
+| Client authentication | `auth.yaml` |
+| Vault-backed secrets | `secrets.yaml` |
+| Prometheus monitors | `monitoring.yaml` |
+| Cilium connectivity | `*-ingress-policy.yaml`, `*-egress-policy.yaml` |
+| Recording rules | `../kps/agent-router-rules.yaml` |
+| Grafana dashboard | `../kps/dashboards/agent-router.json` |
+| Controller releases and versions | `../../../infrastructure/fivealive/infra-stage2/agent-router/` |
 
-Controller releases and versions are under `infrastructure/fivealive/infra-stage2/agent-router`. Namespaces and CRDs are managed in infra stage 1; the cross-namespace TLS certificate ReferenceGrant and Cilium load-balancer address are in infra stage 3.
+Flux reconciles these files. Diagnose live state with read-only commands, then correct durable configuration in Git rather than leaving manual cluster changes.

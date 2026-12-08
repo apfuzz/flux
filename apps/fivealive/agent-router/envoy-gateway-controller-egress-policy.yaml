@@ -16,3 +16,13 @@ spec:
         - ports:
             - port: "6443"
               protocol: TCP
+
+    # AI gateway controller ext-proc gRPC on 1063
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: envoy-ai-gateway-system
+            k8s:app.kubernetes.io/name: ai-gateway-helm
+      toPorts:
+        - ports:
+            - port: "1063"
+              protocol: TCP

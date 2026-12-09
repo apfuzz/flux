@@ -1,0 +1,67 @@
+---
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: kube-resource-advisor-egress
+spec:
+  endpointSelector:
+    matchLabels:
+      app.kubernetes.io/name: kube-resource-advisor
+
+  ingressDeny:
+    - {}
+
+  egress:
+    # CoreDNS through the DNS proxy so Cilium can learn Slack's dynamic addresses.
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: kube-system
+            k8s:k8s-app: kube-dns
+      toPorts:
+        - ports:
+            - port: "53"
+              protocol: ANY
+          rules:
+            dns:
+              - matchPattern: "*"
+
+    # kubernetes.default.svc translates to the API server endpoint on 6443.
+    - toEntities:
+        - kube-apiserver
+      toPorts:
+        - ports:
+            - port: "6443"
+              protocol: TCP
+
+    # The Thanos HTTPS route is enforced against the backend at the Cilium Gateway policy hop.
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: monitoring
+            k8s:app.kubernetes.io/name: thanos
+            k8s:app.kubernetes.io/instance: thanos
+            k8s:app.kubernetes.io/component: query
+      toPorts:
+        - ports:
+            - port: "9090"
+              protocol: TCP
+
+    # Inference and Forgejo use HTTPS virtual hosts on shakenbake's Traefik proxy.
+    - toCIDR:
+        - 10.0.100.11/32
+      toPorts:
+        - ports:
+            - port: "443"
+              protocol: TCP
+          serverNames:
+            - coder.gangsterkitties.com
+            - git.gangsterkitties.com
+
+    # Slack Web API for assessment notifications.
+    - toFQDNs:
+        - matchName: slack.com
+      toPorts:
+        - ports:
+            - port: "443"
+              protocol: TCP
+          serverNames:
+            - slack.com

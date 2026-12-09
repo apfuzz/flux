@@ -1,0 +1,92 @@
+---
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: kube-resource-advisor
+spec:
+  schedule: "0 6 * * 1"
+  timeZone: America/New_York
+  concurrencyPolicy: Forbid
+  suspend: true
+  startingDeadlineSeconds: 3600
+  successfulJobsHistoryLimit: 5
+  failedJobsHistoryLimit: 3
+  jobTemplate:
+    metadata:
+      labels:
+        app.kubernetes.io/name: kube-resource-advisor
+        app.kubernetes.io/component: advisor
+    spec:
+      backoffLimit: 1
+      activeDeadlineSeconds: 7500
+      ttlSecondsAfterFinished: 1209600
+      template:
+        metadata:
+          labels:
+            app.kubernetes.io/name: kube-resource-advisor
+            app.kubernetes.io/component: advisor
+        spec:
+          serviceAccountName: kube-resource-advisor
+          restartPolicy: Never
+          terminationGracePeriodSeconds: 60
+          nodeSelector:
+            kubernetes.io/arch: arm64
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 1000
+            runAsGroup: 1000
+            fsGroup: 1000
+            fsGroupChangePolicy: OnRootMismatch
+            seccompProfile:
+              type: RuntimeDefault
+          containers:
+            - name: kube-resource-advisor
+              image: git.gangsterkitties.com/gangsterkitties/kube-resource-advisor:v0.1.1@sha256:1fc0f65391dbe80fbecaa3c8c349a96a3153a5312c40069bc9d9b88ca985d4a7
+              imagePullPolicy: IfNotPresent
+              args:
+                - assess
+                - --config
+                - /etc/kube-resource-advisor/advisor.yaml
+                - --mode
+                - report_only
+              env:
+                - name: LLAMA_API_KEY
+                  valueFrom:
+                    secretKeyRef:
+                      name: kube-resource-advisor-secrets
+                      key: LLAMA_API_KEY
+                - name: SLACK_BOT_TOKEN
+                  valueFrom:
+                    secretKeyRef:
+                      name: kube-resource-advisor-secrets
+                      key: SLACK_BOT_TOKEN
+              resources:
+                requests:
+                  cpu: 100m
+                  memory: 256Mi
+                limits:
+                  cpu: "1"
+                  memory: 1Gi
+              securityContext:
+                allowPrivilegeEscalation: false
+                readOnlyRootFilesystem: true
+                capabilities:
+                  drop:
+                    - ALL
+              volumeMounts:
+                - name: config
+                  mountPath: /etc/kube-resource-advisor
+                  readOnly: true
+                - name: data
+                  mountPath: /var/lib/kube-resource-advisor
+                - name: tmp
+                  mountPath: /tmp
+          volumes:
+            - name: config
+              configMap:
+                name: kube-resource-advisor-config
+            - name: data
+              persistentVolumeClaim:
+                claimName: kube-resource-advisor-data
+            - name: tmp
+              emptyDir: {}

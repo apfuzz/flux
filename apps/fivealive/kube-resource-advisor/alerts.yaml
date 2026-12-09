@@ -1,0 +1,45 @@
+---
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: kube-resource-advisor
+  labels:
+    release: kps
+spec:
+  groups:
+    - name: kube-resource-advisor
+      rules:
+        - alert: KubeResourceAdvisorJobFailed
+          expr: |-
+            max by (namespace, job_name) (
+              kube_job_status_failed{namespace="monitoring", job_name=~"kube-resource-advisor-.*"}
+            ) > 0
+            unless on (namespace, job_name)
+            max by (namespace, job_name) (
+              kube_job_status_active{namespace="monitoring", job_name=~"kube-resource-advisor-.*"}
+              or kube_job_status_succeeded{namespace="monitoring", job_name=~"kube-resource-advisor-.*"}
+            ) > 0
+          for: 15m
+          labels:
+            severity: warning
+          annotations:
+            summary: kube-resource-advisor job failed
+            description: >-
+              The advisor Job {{ $labels.job_name }} failed. Check its logs for
+              the structured run status and per-workload failures.
+
+        - alert: KubeResourceAdvisorStale
+          expr: |-
+            kube_cronjob_spec_suspend{namespace="monitoring", cronjob="kube-resource-advisor"} == 0
+            unless on (namespace)
+            max by (namespace) (
+              kube_job_status_completion_time{namespace="monitoring", job_name=~"kube-resource-advisor-.*"}
+            ) > time() - 691200
+          for: 1h
+          labels:
+            severity: warning
+          annotations:
+            summary: kube-resource-advisor has not completed in 8 days
+            description: >-
+              The advisor schedule is active and no Job completed successfully in
+              the last eight days. Check the CronJob status and recent Job logs.

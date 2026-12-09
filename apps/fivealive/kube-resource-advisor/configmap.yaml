@@ -1,0 +1,187 @@
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: kube-resource-advisor-config
+data:
+  advisor.yaml: |
+    cluster: fivealive
+
+    kubernetes:
+      context: fivealive
+      in_cluster: true
+      request_timeout_seconds: 30
+      include_namespaces: []
+      exclude_namespaces: []
+
+    metrics:
+      thanos_url: https://thanos.gangsterkitties.com
+      verify_tls: true
+      timeout_seconds: 45
+      max_retries: 3
+      retry_backoff_seconds: 1
+      max_points_per_query: 11000
+      query_chunk_days: 5
+      strict_partial: true
+
+    assessment:
+      primary_window_days: 30
+      provisional_window_days: 7
+      long_window_days: 90
+      resolution_seconds: 60
+      long_resolution_seconds: 300
+      minimum_coverage: 0.95
+      provisional_minimum_coverage: 0.95
+      minimum_daily_coverage: 0.80
+      trend_minimum_days: 7
+      trend_stable_ratio_per_day: 0.02
+
+    policy:
+      p99_multiplier: 1.25
+      include_raw_max: true
+      rounding_increment: 32Mi
+      maximum_reduction_ratio: 0.25
+      retain_tolerance_ratio: 0.05
+      large_increase:
+        ratio: 1.5
+        bytes: 512Mi
+      require_raw_max_for_change: true
+      minimum_provisional_request: 32Mi
+      allow_provisional_changes: false
+      low_model_confidence_threshold: 0.35
+
+    llm:
+      enabled: true
+      base_url: https://coder.gangsterkitties.com/v1
+      model: unsloth/Qwen3.5-9B-Q4_K_M
+      api_key_env: LLAMA_API_KEY
+      temperature: 0.2
+      max_tokens: 4096
+      timeout_seconds: 180
+      max_retries: 2
+      max_tool_rounds: 4
+      max_tool_calls_per_round: 1
+      enable_thinking: false
+      reasoning_budget: 2048
+      max_tool_result_chars: 6000
+      context_window_tokens: 16384
+      require_for_changes: true
+
+    gitops:
+      enabled: false
+      provider: forgejo
+      repository:
+        owner: gangsterkitties
+        name: flux
+      base_branch: main
+      local_path: null
+      branch_prefix: kube-resource-advisor
+      require_live_value_match: true
+      render_validation: false
+      logical_groups:
+        - namespace: longhorn
+          owner_kind: InstanceManager
+          owner_name_regex: "^instance-manager-"
+          logical_name: instance-manager
+          logical_kind: InstanceManager
+          per_node: true
+          configuration_note: >-
+            Longhorn generates one instance-manager pod per node. The memory
+            request is not exposed through a supported Helm value or Kustomize
+            resource.
+      mappings:
+        - name: kps-prometheus
+          namespace: monitoring
+          kind: StatefulSet
+          workload: prometheus-kps-prometheus
+          container: prometheus
+          mechanism: helmrelease
+          file: apps/fivealive/kps.yaml
+          source_kind: HelmRelease
+          source_name: kps
+          source_namespace: monitoring
+          render_path: apps/fivealive
+          value_path: /spec/values/prometheus/prometheusSpec/resources/requests/memory
+        - name: kps-prometheus-config-reloader
+          namespace: monitoring
+          kind: StatefulSet
+          workload: prometheus-kps-prometheus
+          container: config-reloader
+          mechanism: helmrelease
+          file: apps/fivealive/kps.yaml
+          source_kind: HelmRelease
+          source_name: kps
+          source_namespace: monitoring
+          render_path: apps/fivealive
+          value_path: /spec/values/prometheusOperator/prometheusConfigReloader/resources/requests/memory
+          shared: true
+          supported: false
+          reason: >-
+            This operator-wide value can affect config-reloader containers in multiple
+            workloads; it remains report-only until the complete rendered impact is known.
+        - name: kps-prometheus-thanos-sidecar
+          namespace: monitoring
+          kind: StatefulSet
+          workload: prometheus-kps-prometheus
+          container: thanos-sidecar
+          mechanism: helmrelease
+          file: apps/fivealive/kps.yaml
+          source_kind: HelmRelease
+          source_name: kps
+          source_namespace: monitoring
+          render_path: apps/fivealive
+          value_path: /spec/values/prometheus/prometheusSpec/thanos/resources/requests/memory
+        - name: external-dns
+          namespace: external-dns
+          kind: Deployment
+          workload: external-dns
+          container: external-dns
+          mechanism: helmrelease
+          file: infrastructure/fivealive/infra-stage3/external-dns.yaml
+          source_kind: HelmRelease
+          source_name: external-dns
+          source_namespace: ""
+          rendered_namespace: external-dns
+          render_path: infrastructure/fivealive/infra-stage3
+          value_path: /spec/values/resources/requests/memory
+        - name: longhorn-instance-manager
+          namespace: longhorn
+          kind: InstanceManager
+          workload: instance-manager
+          container: instance-manager
+          mechanism: unsupported
+          supported: false
+          reason: >-
+            Longhorn generates instance-manager pods; memory requests are not
+            configurable through the Longhorn Helm values or a supported
+            Kustomize resource in this repository.
+
+    forgejo:
+      base_url: https://git.gangsterkitties.com
+      timeout_seconds: 30
+      max_retries: 2
+
+    slack:
+      enabled: true
+      channel: alerts-info
+      token_env: SLACK_BOT_TOKEN
+      base_url: https://slack.com/api
+      timeout_seconds: 15
+
+    reports:
+      output_dir: /var/lib/kube-resource-advisor/reports
+      markdown: true
+      json: true
+      include_evidence_appendix: true
+      retention_days: 90
+      max_evidence_series: 50
+      max_evidence_daily: 90
+      max_workload_explanations: 25
+
+    execution:
+      mode: report_only
+      state_dir: /var/lib/kube-resource-advisor/state
+      continue_on_workload_failure: true
+      fail_on_any_workload_error: false
+      log_format: json
+      timeout_seconds: 7200

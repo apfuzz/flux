@@ -2,7 +2,25 @@
   "apiVersion": "dashboard.grafana.app/v2",
   "kind": "Dashboard",
   "metadata": {
-    "name": "apcczn8"
+    "name": "apcczn8",
+    "namespace": "default",
+    "uid": "8bc99e2d-f340-4b6b-90cf-1f9a68ffd278",
+    "resourceVersion": "1796490811149989",
+    "generation": 1,
+    "creationTimestamp": "2026-12-05T17:13:31Z",
+    "labels": {
+      "grafana.app/deprecatedInternalID": "3563881471488000"
+    },
+    "annotations": {
+      "grafana.app/createdBy": "access-policy:service",
+      "grafana.app/managedBy": "classic-file-provisioning",
+      "grafana.app/managerId": "sidecarProvider",
+      "grafana.app/sourceChecksum": "0bc501e94f6a5bc53d9e7f20811364c9",
+      "grafana.app/sourcePath": "/tmp/dashboards/nvidia-dcgm-exporter.json",
+      "grafana.app/sourceTimestamp": "1796490810000",
+      "grafana.app/updatedBy": "access-policy:service",
+      "grafana.app/folder": ""
+    }
   },
   "spec": {
     "annotations": [
@@ -145,7 +163,7 @@
                 }
               }
             },
-            "version": "13.2.0"
+            "version": "13.3.0"
           }
         }
       },
@@ -266,7 +284,7 @@
                 }
               }
             },
-            "version": "13.2.0"
+            "version": "13.3.0"
           }
         }
       },
@@ -367,7 +385,7 @@
                 "textMode": "auto"
               }
             },
-            "version": "13.2.0"
+            "version": "13.3.0"
           }
         }
       },
@@ -470,7 +488,7 @@
                 "textMode": "auto"
               }
             },
-            "version": "13.2.0"
+            "version": "13.3.0"
           }
         }
       },
@@ -593,7 +611,7 @@
                 }
               }
             },
-            "version": "13.2.0"
+            "version": "13.3.0"
           }
         }
       },
@@ -708,7 +726,7 @@
                 }
               }
             },
-            "version": "13.2.0"
+            "version": "13.3.0"
           }
         }
       },
@@ -821,7 +839,7 @@
                 }
               }
             },
-            "version": "13.2.0"
+            "version": "13.3.0"
           }
         }
       },
@@ -906,7 +924,7 @@
                 "wideLayout": true
               }
             },
-            "version": "13.2.0"
+            "version": "13.3.0"
           }
         }
       },
@@ -955,10 +973,10 @@
                       },
                       "includeByName": {},
                       "indexByName": {
-                        "modelName": 0,
                         "DCGM_FI_SYSTEM_DRIVER_VERSION": 1,
                         "Time": 2,
-                        "Value": 3
+                        "Value": 3,
+                        "modelName": 0
                       },
                       "renameByName": {
                         "DCGM_FI_SYSTEM_DRIVER_VERSION": "Driver Version",
@@ -1011,10 +1029,11 @@
               },
               "options": {
                 "cellHeight": "sm",
-                "showHeader": true
+                "showHeader": true,
+                "zebraStriping": false
               }
             },
-            "version": "13.2.0"
+            "version": "13.3.0"
           }
         }
       },
@@ -1133,7 +1152,7 @@
                 }
               }
             },
-            "version": "13.2.0"
+            "version": "13.3.0"
           }
         }
       }
@@ -1343,7 +1362,7 @@
               "jarvis.gangsterkitties.com:9400"
             ]
           },
-          "definition": "label_values(DCGM_FI_DEV_GPU_TEMP, instance)",
+          "definition": "label_values(DCGM_FI_DEV_FAN_SPEED,instance)",
           "hide": "dontHide",
           "includeAll": false,
           "multi": true,
@@ -1353,7 +1372,9 @@
             "group": "prometheus",
             "kind": "DataQuery",
             "spec": {
-              "__legacyStringValue": "label_values(DCGM_FI_DEV_GPU_TEMP, instance)"
+              "qryType": 1,
+              "query": "label_values(DCGM_FI_DEV_FAN_SPEED,instance)",
+              "refId": "PrometheusVariableQueryEditor-VariableQuery"
             },
             "version": "v0"
           },

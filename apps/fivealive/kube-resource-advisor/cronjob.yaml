@@ -17,8 +17,8 @@ spec:
         app.kubernetes.io/name: kube-resource-advisor
         app.kubernetes.io/component: advisor
     spec:
-      backoffLimit: 1
-      activeDeadlineSeconds: 7500
+      backoffLimit: 0
+      activeDeadlineSeconds: 22500
       ttlSecondsAfterFinished: 1209600
       template:
         metadata:
@@ -28,7 +28,7 @@ spec:
         spec:
           serviceAccountName: kube-resource-advisor
           restartPolicy: Never
-          terminationGracePeriodSeconds: 60
+          terminationGracePeriodSeconds: 240
           nodeSelector:
             kubernetes.io/arch: arm64
           securityContext:
@@ -41,7 +41,7 @@ spec:
               type: RuntimeDefault
           containers:
             - name: kube-resource-advisor
-              image: git.gangsterkitties.com/gangsterkitties/kube-resource-advisor:v0.1.1@sha256:1fc0f65391dbe80fbecaa3c8c349a96a3153a5312c40069bc9d9b88ca985d4a7
+              image: git.gangsterkitties.com/gangsterkitties/kube-resource-advisor:v0.1.2@sha256:7b082da598269d37bf404d8bed4b04bbd965735706b3fa2014dcfb4a4c9b8856
               imagePullPolicy: IfNotPresent
               args:
                 - assess

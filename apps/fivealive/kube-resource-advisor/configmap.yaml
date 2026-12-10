@@ -17,12 +17,38 @@ data:
     metrics:
       thanos_url: https://thanos.gangsterkitties.com
       verify_tls: true
-      timeout_seconds: 45
-      max_retries: 3
+      timeout_seconds: 15
+      max_retries: 1
       retry_backoff_seconds: 1
       max_points_per_query: 11000
       query_chunk_days: 5
       strict_partial: true
+      request_delay_seconds: 2
+      max_backend_requests: 7000
+      max_total_samples: 12000000
+      max_response_samples: 200000
+      max_range_samples: 600000
+      max_response_bytes: 8388608
+      max_lookback_days: 90
+      cache_bytes: 33554432
+      health:
+        enabled: true
+        interval_seconds: 60
+        cooldown_seconds: 120
+        breach_limit: 2
+        backend_breach_limit: 3
+        backend_window_requests: 5
+        backend_max_bad_ratio: 0.60
+        telemetry_max_age_seconds: 90
+        backend_latency_seconds: 8
+        api_latency_seconds: 2
+        node_job: node-exporter
+        prometheus_job: kps-prometheus
+        min_memory_available_ratio: 0.15
+        max_cpu_busy_ratio: 0.80
+        max_cpu_pressure_ratio: 0.20
+        max_memory_pressure_ratio: 0.02
+        max_io_pressure_ratio: 0.10
 
     assessment:
       primary_window_days: 30
@@ -163,7 +189,7 @@ data:
 
     slack:
       enabled: true
-      channel: alerts-info
+      channel: alerts
       token_env: SLACK_BOT_TOKEN
       base_url: https://slack.com/api
       timeout_seconds: 15
@@ -184,4 +210,4 @@ data:
       continue_on_workload_failure: true
       fail_on_any_workload_error: false
       log_format: json
-      timeout_seconds: 7200
+      timeout_seconds: 21600

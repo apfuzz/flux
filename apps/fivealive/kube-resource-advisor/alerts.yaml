@@ -33,7 +33,9 @@ spec:
             kube_cronjob_spec_suspend{namespace="monitoring", cronjob="kube-resource-advisor"} == 0
             unless on (namespace)
             max by (namespace) (
-              kube_job_status_completion_time{namespace="monitoring", job_name=~"kube-resource-advisor-.*"}
+              kube_job_status_completion_time{namespace="monitoring", job_name=~"kube-resource-advisor-[0-9]+"}
+              and on (namespace, job_name)
+              kube_job_owner{namespace="monitoring", owner_kind="CronJob", owner_name="kube-resource-advisor"}
             ) > time() - 691200
           for: 1h
           labels:
@@ -41,5 +43,5 @@ spec:
           annotations:
             summary: kube-resource-advisor has not completed in 8 days
             description: >-
-              The advisor schedule is active and no Job completed successfully in
-              the last eight days. Check the CronJob status and recent Job logs.
+              The advisor schedule is active and no scheduled Job completed in the last eight days. Check the
+              CronJob and the run_finished status in recent Job logs.

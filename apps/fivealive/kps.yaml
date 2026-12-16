@@ -84,7 +84,7 @@ spec:
           - job_name: node
             static_configs:
               - targets:
-                  - pihole.gangsterkitties.com:9100
+                  - zero.gangsterkitties.com:9100
                   - shakenbake.gangsterkitties.com:9100
               - targets:
                   - jarvis.gangsterkitties.com:9100

@@ -99,12 +99,13 @@ spec:
               - targets: ['10.0.100.1']
                 labels:
                   job: 'router'
-              - targets: ['192.168.0.106']
+              - targets: ['192.168.0.2']
                 labels:
                   job: 'switch'
             metrics_path: /snmp
             params:
               module: [if_mib]
+              auth: [omada_v3]
             relabel_configs:
               - source_labels: [__address__]
                 target_label: __param_target

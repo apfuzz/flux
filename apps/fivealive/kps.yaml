@@ -98,10 +98,12 @@ spec:
             static_configs:
               - targets: ['10.0.100.1']
                 labels:
-                  device_type: 'gateway'
+                  device_type: gateway
+                  device_name: er605
               - targets: ['10.0.100.4']
                 labels:
-                  device_type: 'switch'
+                  device_type: switch
+                  device_name: sg2008
             metrics_path: /snmp
             params:
               module: [if_mib]

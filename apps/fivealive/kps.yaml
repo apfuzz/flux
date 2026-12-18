@@ -101,7 +101,7 @@ spec:
                   device_type: 'gateway'
               - targets: ['10.0.100.4']
                 labels:
-                  device_type: 'sg2008'
+                  device_type: 'switch'
             metrics_path: /snmp
             params:
               module: [if_mib]

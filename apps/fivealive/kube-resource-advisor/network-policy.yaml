@@ -56,6 +56,17 @@ spec:
             - coder.gangsterkitties.com
             - git.gangsterkitties.com
 
+    # Digest-verified chart artifacts served by Flux source-controller.
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: flux-system
+            k8s:app.kubernetes.io/component: source-controller
+            k8s:app.kubernetes.io/part-of: flux
+      toPorts:
+        - ports:
+            - port: "9090"
+              protocol: TCP
+
     # Slack Web API for assessment notifications.
     - toFQDNs:
         - matchName: slack.com

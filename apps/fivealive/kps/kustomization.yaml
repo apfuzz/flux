@@ -21,6 +21,13 @@ configMapGenerator:
       labels:
         grafana_dashboard: "1"
         kustomize.toolkit.fluxcd.io/substitute: disabled
+  - name: network-overview-dashboard
+    files:
+      - dashboards/network-overview.json
+    options:
+      labels:
+        grafana_dashboard: "1"
+        kustomize.toolkit.fluxcd.io/substitute: disabled
   - name: node-exporter-dashboard
     files:
       - dashboards/node-exporter.json

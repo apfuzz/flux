@@ -25,7 +25,7 @@ data:
       strict_partial: true
       request_delay_seconds: 2
       max_backend_requests: 7000
-      max_total_samples: 12000000
+      max_total_samples: 20000000
       max_response_samples: 200000
       max_range_samples: 600000
       max_response_bytes: 8388608

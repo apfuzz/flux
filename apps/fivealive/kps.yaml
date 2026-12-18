@@ -100,10 +100,12 @@ spec:
                 labels:
                   device_type: gateway
                   device_name: er605
+                  __param_module: if_mib,system,hrSystem,hrStorage,ucd_memory,ucd_la_table,ucd_system_stats
               - targets: ['10.0.100.4']
                 labels:
                   device_type: switch
                   device_name: sg2008
+                  __param_module: if_mib,system
             metrics_path: /snmp
             params:
               module: [if_mib]

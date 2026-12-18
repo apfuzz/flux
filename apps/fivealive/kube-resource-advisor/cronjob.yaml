@@ -7,7 +7,7 @@ spec:
   schedule: "0 6 * * 1"
   timeZone: America/New_York
   concurrencyPolicy: Forbid
-  suspend: true
+  suspend: false
   startingDeadlineSeconds: 3600
   successfulJobsHistoryLimit: 5
   failedJobsHistoryLimit: 3

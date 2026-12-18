@@ -99,7 +99,7 @@ spec:
               - targets: ['10.0.100.1']
                 labels:
                   job: 'router'
-              - targets: ['192.168.0.2']
+              - targets: ['10.0.100.4']
                 labels:
                   job: 'switch'
             metrics_path: /snmp

@@ -41,7 +41,7 @@ spec:
               type: RuntimeDefault
           containers:
             - name: kube-resource-advisor
-              image: git.gangsterkitties.com/gangsterkitties/kube-resource-advisor:v0.2.1@sha256:c0ff5949c2bd6314a080004b8ed064d9bbc93a965a3882f047974947cbd98833
+              image: git.gangsterkitties.com/gangsterkitties/kube-resource-advisor:v0.2.2@sha256:e5a457ed05c16f48e3cf20f3cd57be1405fc31cb49b30e80b6758360278bb9d5
               imagePullPolicy: IfNotPresent
               args:
                 - assess

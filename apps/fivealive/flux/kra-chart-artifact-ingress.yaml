@@ -1,0 +1,21 @@
+---
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: source-controller-kra-artifacts
+  namespace: flux-system
+spec:
+  endpointSelector:
+    matchLabels:
+      app.kubernetes.io/component: source-controller
+      app.kubernetes.io/part-of: flux
+  ingress:
+    - fromEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: monitoring
+            k8s:io.cilium.k8s.policy.serviceaccount: kube-resource-advisor
+            k8s:app.kubernetes.io/name: kube-resource-advisor
+      toPorts:
+        - ports:
+            - port: "9090"
+              protocol: TCP

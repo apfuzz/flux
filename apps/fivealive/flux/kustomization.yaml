@@ -6,3 +6,4 @@ resources:
   - alerts.yaml
   - flux-controllers-ingress-policy.yaml
   - flux-operator-ingress-policy.yaml
+  - kra-chart-artifact-ingress.yaml

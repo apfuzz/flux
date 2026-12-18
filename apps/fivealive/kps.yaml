@@ -98,10 +98,10 @@ spec:
             static_configs:
               - targets: ['10.0.100.1']
                 labels:
-                  job: 'router'
+                  device_type: 'gateway'
               - targets: ['10.0.100.4']
                 labels:
-                  job: 'switch'
+                  device_type: 'sg2008'
             metrics_path: /snmp
             params:
               module: [if_mib]

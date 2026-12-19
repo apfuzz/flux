@@ -19,13 +19,18 @@ spec:
             - port: "18000"
               protocol: TCP
 
-    # Kubelet probes on 8081 and webhook via node-local endpoint on 9443
+    # Kubelet probes on 8081 and webhook
     - fromEntities:
         - host
       toPorts:
         - ports:
             - port: "8081"
               protocol: TCP
+    - fromEntities:
+        - host
+        - remote-node
+      toPorts:
+        - ports:
             - port: "9443"
               protocol: TCP
 

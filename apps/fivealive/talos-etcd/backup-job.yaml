@@ -61,9 +61,9 @@ data:
 
     # set job-specific variables
     CLUSTER_NAME=fivealive
-    CP01_IP=10.0.101.101
-    CP01_NAME=$CLUSTER_NAME-01
-    FILENAME=${CP01_NAME}-etcd-${DATE}.snapshot
+    CP_IP=10.0.101.100
+    CP_NAME=$CLUSTER_NAME-cp
+    FILENAME=${CP_NAME}-etcd-${DATE}.snapshot
 
     # set more variables
     export AWS_DEFAULT_REGION=us-east-1
@@ -75,7 +75,7 @@ data:
     echo -e "backing up etcd in cluster $CLUSTER_NAME...\n"
 
     # back up etcd cluster
-    talosctl -n $CP01_IP etcd snapshot $FILENAME
+    talosctl -n $CP_IP etcd snapshot $FILENAME
 
     # compress database backup file
     gzip $FILENAME

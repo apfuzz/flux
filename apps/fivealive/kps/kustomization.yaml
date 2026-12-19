@@ -49,3 +49,10 @@ configMapGenerator:
       labels:
         grafana_dashboard: "1"
         kustomize.toolkit.fluxcd.io/substitute: disabled
+  - name: ugreen-dxp2800-dashboard
+    files:
+      - dashboards/ugreen-dxp2800.json
+    options:
+      labels:
+        grafana_dashboard: "1"
+        kustomize.toolkit.fluxcd.io/substitute: disabled

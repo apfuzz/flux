@@ -46,9 +46,7 @@ spec:
             memory: 128Mi
     kubeEtcd:
       endpoints:
-        - 10.0.101.101
-        - 10.0.101.102
-        - 10.0.101.103
+        - 10.0.101.100
     prometheus:
       route:
         main:

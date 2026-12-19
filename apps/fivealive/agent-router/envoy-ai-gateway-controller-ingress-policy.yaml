@@ -9,9 +9,10 @@ spec:
       k8s:app.kubernetes.io/name: ai-gateway-helm
 
   ingress:
-    # Webhook admission via node-local endpoint
+    # Webhook admission
     - fromEntities:
         - host
+        - remote-node
       toPorts:
         - ports:
             - port: "9443"

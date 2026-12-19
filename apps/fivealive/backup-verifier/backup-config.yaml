@@ -22,8 +22,8 @@ data:
       - name: forgejo
         backend: nfs
         path: /backups/forgejo
-        pattern: "forgejo-dump-*.zip"
-        timestamp_format: "forgejo-dump-%Y-%m-%d.zip"
+        pattern: "forgejo-dump-*.tar.gz"
+        timestamp_format: "forgejo-dump-%Y-%m-%d.tar.gz"
         timestamp_precision: date
         max_age: 30h
         min_size: 10MiB
@@ -79,8 +79,8 @@ data:
         backend: s3
         bucket: backups-87836769
         prefix: "talos/"
-        pattern: "fivealive-01-etcd-*.snapshot.gz"
-        timestamp_format: "fivealive-01-etcd-%Y-%m-%d-%H-%M.snapshot.gz"
+        pattern: "fivealive-cp-etcd-*.snapshot.gz"
+        timestamp_format: "fivealive-cp-etcd-%Y-%m-%d-%H-%M.snapshot.gz"
         max_age: 30h
         min_size: 10MiB
 

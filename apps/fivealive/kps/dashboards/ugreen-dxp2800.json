@@ -1,8 +1,8 @@
 {
-  "title": "UGREEN DXP2800 · NAS and Docker",
+  "title": "UGREEN DXP2800 \u00b7 NAS and Docker",
   "uid": "ugreen-dxp2800",
   "schemaVersion": 39,
-  "version": 1,
+  "version": 2,
   "editable": true,
   "tags": [
     "ugreen",
@@ -46,7 +46,7 @@
           "type": "prometheus",
           "uid": "${DS}"
         },
-        "query": "label_values(ugos_bridge_host_filesystem_bytes{instance=~\"${nas:regex}\"}, mountpoint)",
+        "query": "label_values(ugos_bridge_host_filesystem_bytes{instance=\"$nas\"}, mountpoint)",
         "refresh": 1,
         "sort": 1,
         "multi": true,
@@ -65,7 +65,7 @@
           "type": "prometheus",
           "uid": "${DS}"
         },
-        "query": "label_values(ugos_bridge_container_running{instance=~\"${nas:regex}\"}, container)",
+        "query": "label_values(ugos_bridge_container_running{instance=\"$nas\"}, container)",
         "refresh": 1,
         "sort": 1,
         "multi": true,
@@ -109,7 +109,7 @@
       },
       "targets": [
         {
-          "expr": "ugos_bridge_host_uptime_seconds{instance=~\"${nas:regex}\"}",
+          "expr": "ugos_bridge_host_uptime_seconds{instance=\"$nas\"}",
           "legendFormat": "Uptime",
           "refId": "A",
           "instant": true,
@@ -174,7 +174,7 @@
       },
       "targets": [
         {
-          "expr": "ugos_bridge_host_cpu_usage_percent{instance=~\"${nas:regex}\"}",
+          "expr": "ugos_bridge_host_cpu_usage_percent{instance=\"$nas\"}",
           "legendFormat": "CPU",
           "refId": "A",
           "instant": true,
@@ -247,7 +247,7 @@
       },
       "targets": [
         {
-          "expr": "100 * ugos_bridge_host_memory_bytes{instance=~\"${nas:regex}\",type=\"used\"} / ignoring(type) (ugos_bridge_host_memory_bytes{instance=~\"${nas:regex}\",type=\"total\"} > 0)",
+          "expr": "100 * ugos_bridge_host_memory_bytes{instance=\"$nas\",type=\"used\"} / ignoring(type) (ugos_bridge_host_memory_bytes{instance=\"$nas\",type=\"total\"} > 0)",
           "legendFormat": "Memory",
           "refId": "A",
           "instant": true,
@@ -320,7 +320,7 @@
       },
       "targets": [
         {
-          "expr": "max(100 * ugos_bridge_host_filesystem_bytes{instance=~\"${nas:regex}\",mountpoint=~\"${volume:regex}\",type=\"used\"} / ignoring(type) (ugos_bridge_host_filesystem_bytes{instance=~\"${nas:regex}\",mountpoint=~\"${volume:regex}\",type=\"total\"} > 0))",
+          "expr": "max(100 * ugos_bridge_host_filesystem_bytes{instance=\"$nas\",mountpoint=~\"$volume\",type=\"used\"} / ignoring(type) (ugos_bridge_host_filesystem_bytes{instance=\"$nas\",mountpoint=~\"$volume\",type=\"total\"} > 0))",
           "legendFormat": "Fullest volume",
           "refId": "A",
           "instant": true,
@@ -393,7 +393,7 @@
       },
       "targets": [
         {
-          "expr": "sum(ugos_bridge_host_array_disks{instance=~\"${nas:regex}\",type=\"degraded\"})",
+          "expr": "sum(ugos_bridge_host_array_disks{instance=\"$nas\",type=\"degraded\"})",
           "legendFormat": "Degraded members",
           "refId": "A",
           "instant": true,
@@ -462,7 +462,7 @@
       },
       "targets": [
         {
-          "expr": "sum(ugos_bridge_host_filesystem_readonly{instance=~\"${nas:regex}\",mountpoint=~\"${volume:regex}\"})",
+          "expr": "sum(ugos_bridge_host_filesystem_readonly{instance=\"$nas\",mountpoint=~\"$volume\"})",
           "legendFormat": "Read-only mounts",
           "refId": "A",
           "instant": true,
@@ -544,7 +544,7 @@
       },
       "targets": [
         {
-          "expr": "ugos_bridge_host_cpu_usage_percent{instance=~\"${nas:regex}\"}",
+          "expr": "ugos_bridge_host_cpu_usage_percent{instance=\"$nas\"}",
           "legendFormat": "{{host}}",
           "refId": "A",
           "instant": false,
@@ -618,7 +618,7 @@
       },
       "targets": [
         {
-          "expr": "100 * ugos_bridge_host_memory_bytes{instance=~\"${nas:regex}\",type=\"used\"} / ignoring(type) (ugos_bridge_host_memory_bytes{instance=~\"${nas:regex}\",type=\"total\"} > 0)",
+          "expr": "100 * ugos_bridge_host_memory_bytes{instance=\"$nas\",type=\"used\"} / ignoring(type) (ugos_bridge_host_memory_bytes{instance=\"$nas\",type=\"total\"} > 0)",
           "legendFormat": "{{host}}",
           "refId": "A",
           "instant": false,
@@ -692,8 +692,8 @@
       },
       "targets": [
         {
-          "expr": "ugos_bridge_host_temperature_celsius{instance=~\"${nas:regex}\"}",
-          "legendFormat": "{{chip}} · {{label}} · {{sensor}}",
+          "expr": "ugos_bridge_host_temperature_celsius{instance=\"$nas\"}",
+          "legendFormat": "{{chip}} \u00b7 {{label}} \u00b7 {{sensor}}",
           "refId": "A",
           "instant": false,
           "range": true,
@@ -766,8 +766,8 @@
       },
       "targets": [
         {
-          "expr": "ugos_bridge_host_network_bytes_per_second{instance=~\"${nas:regex}\",interface!~\"lo|veth.*|br-.*|docker.*\"}",
-          "legendFormat": "{{interface}} · {{direction}}",
+          "expr": "ugos_bridge_host_network_bytes_per_second{instance=\"$nas\",interface!~\"lo|veth.*|br-.*|docker.*\"}",
+          "legendFormat": "{{interface}} \u00b7 {{direction}}",
           "refId": "A",
           "instant": false,
           "range": true,
@@ -853,7 +853,7 @@
       },
       "targets": [
         {
-          "expr": "100 * ugos_bridge_host_filesystem_bytes{instance=~\"${nas:regex}\",mountpoint=~\"${volume:regex}\",type=\"used\"} / ignoring(type) (ugos_bridge_host_filesystem_bytes{instance=~\"${nas:regex}\",mountpoint=~\"${volume:regex}\",type=\"total\"} > 0)",
+          "expr": "100 * ugos_bridge_host_filesystem_bytes{instance=\"$nas\",mountpoint=~\"$volume\",type=\"used\"} / ignoring(type) (ugos_bridge_host_filesystem_bytes{instance=\"$nas\",mountpoint=~\"$volume\",type=\"total\"} > 0)",
           "legendFormat": "{{mountpoint}}",
           "refId": "A",
           "instant": true,
@@ -926,7 +926,7 @@
       },
       "targets": [
         {
-          "expr": "ugos_bridge_host_filesystem_bytes{instance=~\"${nas:regex}\",mountpoint=~\"${volume:regex}\",type=\"used\"}",
+          "expr": "ugos_bridge_host_filesystem_bytes{instance=\"$nas\",mountpoint=~\"$volume\",type=\"used\"}",
           "legendFormat": "{{mountpoint}}",
           "refId": "A",
           "instant": false,
@@ -1000,8 +1000,8 @@
       },
       "targets": [
         {
-          "expr": "ugos_bridge_host_array_disks{instance=~\"${nas:regex}\",type=\"degraded\"}",
-          "legendFormat": "{{array}} · {{level}} · {{state}}",
+          "expr": "ugos_bridge_host_array_disks{instance=\"$nas\",type=\"degraded\"}",
+          "legendFormat": "{{array}} \u00b7 {{level}} \u00b7 {{state}}",
           "refId": "A",
           "instant": true,
           "range": false,
@@ -1068,7 +1068,7 @@
       },
       "targets": [
         {
-          "expr": "ugos_bridge_host_disk_busy_percent{instance=~\"${nas:regex}\"}",
+          "expr": "ugos_bridge_host_disk_busy_percent{instance=\"$nas\"}",
           "legendFormat": "{{disk}}",
           "refId": "A",
           "instant": false,
@@ -1142,7 +1142,7 @@
       },
       "targets": [
         {
-          "expr": "ugos_bridge_host_disk_read_bytes_per_second{instance=~\"${nas:regex}\"}",
+          "expr": "ugos_bridge_host_disk_read_bytes_per_second{instance=\"$nas\"}",
           "legendFormat": "{{disk}}",
           "refId": "A",
           "instant": false,
@@ -1216,7 +1216,7 @@
       },
       "targets": [
         {
-          "expr": "ugos_bridge_host_disk_write_bytes_per_second{instance=~\"${nas:regex}\"}",
+          "expr": "ugos_bridge_host_disk_write_bytes_per_second{instance=\"$nas\"}",
           "legendFormat": "{{disk}}",
           "refId": "A",
           "instant": false,
@@ -1303,7 +1303,7 @@
       },
       "targets": [
         {
-          "expr": "sum(ugos_bridge_container_running{instance=~\"${nas:regex}\",container=~\"${container:regex}\"})",
+          "expr": "sum(ugos_bridge_container_running{instance=\"$nas\",container=~\"$container\"})",
           "legendFormat": "Running",
           "refId": "A",
           "instant": true,
@@ -1368,7 +1368,7 @@
       },
       "targets": [
         {
-          "expr": "sum(1 - ugos_bridge_container_running{instance=~\"${nas:regex}\",container=~\"${container:regex}\"})",
+          "expr": "sum(1 - ugos_bridge_container_running{instance=\"$nas\",container=~\"$container\"})",
           "legendFormat": "Stopped",
           "refId": "A",
           "instant": true,
@@ -1433,7 +1433,7 @@
       },
       "targets": [
         {
-          "expr": "sum(ugos_bridge_container_memory_usage_bytes{instance=~\"${nas:regex}\",container=~\"${container:regex}\"})",
+          "expr": "sum(ugos_bridge_container_memory_usage_bytes{instance=\"$nas\",container=~\"$container\"})",
           "legendFormat": "Working set",
           "refId": "A",
           "instant": true,
@@ -1498,7 +1498,7 @@
       },
       "targets": [
         {
-          "expr": "sum(ugos_bridge_container_cpu_usage_percent{instance=~\"${nas:regex}\",container=~\"${container:regex}\"}) / 100",
+          "expr": "sum(ugos_bridge_container_cpu_usage_percent{instance=\"$nas\",container=~\"$container\"}) / 100",
           "legendFormat": "CPU cores",
           "refId": "A",
           "instant": true,
@@ -1563,7 +1563,7 @@
       },
       "targets": [
         {
-          "expr": "ugos_bridge_container_stats_errors{instance=~\"${nas:regex}\"}",
+          "expr": "ugos_bridge_container_stats_errors{instance=\"$nas\"}",
           "legendFormat": "Stats errors",
           "refId": "A",
           "instant": true,
@@ -1632,7 +1632,7 @@
       },
       "targets": [
         {
-          "expr": "time() - ugos_bridge_last_collection_timestamp_seconds{instance=~\"${nas:regex}\"}",
+          "expr": "time() - ugos_bridge_last_collection_timestamp_seconds{instance=\"$nas\"}",
           "legendFormat": "Sample age",
           "refId": "A",
           "instant": true,
@@ -1690,7 +1690,7 @@
     },
     {
       "id": 27,
-      "title": "CPU · top 10 now",
+      "title": "CPU \u00b7 top 10 now",
       "type": "bargauge",
       "description": "Docker CPU usage by container name. Multi-core workloads can exceed 100%.",
       "datasource": {
@@ -1705,7 +1705,7 @@
       },
       "targets": [
         {
-          "expr": "sort_desc(topk(10, sum by (container) (ugos_bridge_container_cpu_usage_percent{instance=~\"${nas:regex}\",container=~\"${container:regex}\"})))",
+          "expr": "sort_desc(topk(10, sum by (container) (ugos_bridge_container_cpu_usage_percent{instance=\"$nas\",container=~\"$container\"})))",
           "legendFormat": "{{container}}",
           "refId": "A",
           "instant": true,
@@ -1754,7 +1754,7 @@
     },
     {
       "id": 28,
-      "title": "Memory · top 10 now",
+      "title": "Memory \u00b7 top 10 now",
       "type": "bargauge",
       "description": "Effective working set grouped by container name across recreations.",
       "datasource": {
@@ -1769,7 +1769,7 @@
       },
       "targets": [
         {
-          "expr": "sort_desc(topk(10, sum by (container) (ugos_bridge_container_memory_usage_bytes{instance=~\"${nas:regex}\",container=~\"${container:regex}\"})))",
+          "expr": "sort_desc(topk(10, sum by (container) (ugos_bridge_container_memory_usage_bytes{instance=\"$nas\",container=~\"$container\"})))",
           "legendFormat": "{{container}}",
           "refId": "A",
           "instant": true,
@@ -1833,7 +1833,7 @@
       },
       "targets": [
         {
-          "expr": "sum by (container) (ugos_bridge_container_cpu_usage_percent{instance=~\"${nas:regex}\",container=~\"${container:regex}\"})",
+          "expr": "sum by (container) (ugos_bridge_container_cpu_usage_percent{instance=\"$nas\",container=~\"$container\"})",
           "legendFormat": "{{container}}",
           "refId": "A",
           "instant": false,
@@ -1907,7 +1907,7 @@
       },
       "targets": [
         {
-          "expr": "sum by (container) (ugos_bridge_container_memory_usage_bytes{instance=~\"${nas:regex}\",container=~\"${container:regex}\"})",
+          "expr": "sum by (container) (ugos_bridge_container_memory_usage_bytes{instance=\"$nas\",container=~\"$container\"})",
           "legendFormat": "{{container}}",
           "refId": "A",
           "instant": false,

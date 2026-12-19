@@ -79,6 +79,7 @@ spec:
             scheme: https
             static_configs:
               - targets: ['podman-exporter.gangsterkitties.com']
+
           - job_name: node
             static_configs:
               - targets:
@@ -91,6 +92,7 @@ spec:
               # - targets: ['54.161.174.188:9100']
               #   labels:
               #     instance: 'www.gangsterkitties.com'
+
           - job_name: network
             scheme: https
             static_configs:
@@ -115,21 +117,48 @@ spec:
                 target_label: instance
               - target_label: __address__
                 replacement: snmp-exporter.gangsterkitties.com
+
+          - job_name: omada-device
+            scrape_timeout: 25s
+            metrics_path: /metrics/device
+            static_configs:
+              - targets:
+                  - dxp2800.gangsterkitties.com:9202
+
+          - job_name: omada-network-quality
+            scrape_interval: 5m
+            scrape_timeout: 30s
+            metrics_path: /metrics/network-quality
+            static_configs:
+              - targets:
+                  - dxp2800.gangsterkitties.com:9202
+
+          - job_name: omada-insights
+            scrape_interval: 5m
+            scrape_timeout: 30s
+            metrics_path: /metrics/insights
+            static_configs:
+              - targets:
+                  - dxp2800.gangsterkitties.com:9202
+
           - job_name: traefik
             scheme: https
             static_configs:
               - targets:
                   - traefik.gangsterkitties.com
+
           - job_name: ugos-bridge
             static_configs:
               - targets:
                   - dxp2800.gangsterkitties.com:9877
+
           - job_name: nvidia
             static_configs:
               - targets:
                   - jarvis.gangsterkitties.com:9400
                 labels:
                   env: genai
+
           - job_name: llama
             scheme: https
             authorization:

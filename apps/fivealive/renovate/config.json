@@ -2,6 +2,7 @@
   "platform": "forgejo",
   "endpoint": "https://git.gangsterkitties.com/api/v1/",
   "repositories": [
+    "gangsterkitties/ansible",
     "gangsterkitties/docker"
   ],
   "autodiscover": false,

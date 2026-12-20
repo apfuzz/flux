@@ -11,7 +11,7 @@
   ],
   "timezone": "browser",
   "schemaVersion": 39,
-  "version": 1,
+  "version": 2,
   "editable": true,
   "graphTooltip": 1,
   "refresh": "1m",
@@ -157,7 +157,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "rate(ifHCInOctets{job=\"network\",device_type=\"gateway\",instance=\"10.0.100.1\",ifName=\"default/eth1\"}[5m])*8",
+          "expr": "rate(ifHCInOctets_total{job=\"network\",device_type=\"gateway\",instance=\"10.0.100.1\",ifName=\"default/eth1\"}[5m])*8",
           "legendFormat": "",
           "instant": true,
           "range": false,
@@ -214,7 +214,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "rate(ifHCOutOctets{job=\"network\",device_type=\"gateway\",instance=\"10.0.100.1\",ifName=\"default/eth1\"}[5m])*8",
+          "expr": "rate(ifHCOutOctets_total{job=\"network\",device_type=\"gateway\",instance=\"10.0.100.1\",ifName=\"default/eth1\"}[5m])*8",
           "legendFormat": "",
           "instant": true,
           "range": false,
@@ -271,7 +271,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "increase(ifHCInOctets{job=\"network\",device_type=\"gateway\",instance=\"10.0.100.1\",ifName=\"default/eth1\"}[24h])",
+          "expr": "increase(ifHCInOctets_total{job=\"network\",device_type=\"gateway\",instance=\"10.0.100.1\",ifName=\"default/eth1\"}[24h])",
           "legendFormat": "",
           "instant": true,
           "range": false,
@@ -328,7 +328,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "increase(ifHCOutOctets{job=\"network\",device_type=\"gateway\",instance=\"10.0.100.1\",ifName=\"default/eth1\"}[24h])",
+          "expr": "increase(ifHCOutOctets_total{job=\"network\",device_type=\"gateway\",instance=\"10.0.100.1\",ifName=\"default/eth1\"}[24h])",
           "legendFormat": "",
           "instant": true,
           "range": false,
@@ -455,7 +455,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "rate(ifHCInOctets{job=\"network\",device_type=\"gateway\",instance=\"10.0.100.1\",ifName=\"default/eth1\"}[5m])*8",
+          "expr": "rate(ifHCInOctets_total{job=\"network\",device_type=\"gateway\",instance=\"10.0.100.1\",ifName=\"default/eth1\"}[5m])*8",
           "legendFormat": "Download",
           "instant": false,
           "range": true,
@@ -467,7 +467,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "rate(ifHCOutOctets{job=\"network\",device_type=\"gateway\",instance=\"10.0.100.1\",ifName=\"default/eth1\"}[5m])*8",
+          "expr": "rate(ifHCOutOctets_total{job=\"network\",device_type=\"gateway\",instance=\"10.0.100.1\",ifName=\"default/eth1\"}[5m])*8",
           "legendFormat": "Upload",
           "instant": false,
           "range": true,
@@ -576,7 +576,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "100 * (rate(ifHCInOctets{job=\"network\",device_type=\"gateway\",instance=\"10.0.100.1\",ifName=\"default/eth1\"}[5m])*8) / on(job,instance,ifIndex) (ifHighSpeed{job=\"network\",device_type=\"gateway\",instance=\"10.0.100.1\",ifName=\"default/eth1\"} > 0) / 1e6",
+          "expr": "100 * (rate(ifHCInOctets_total{job=\"network\",device_type=\"gateway\",instance=\"10.0.100.1\",ifName=\"default/eth1\"}[5m])*8) / on(job,instance,ifIndex) (ifHighSpeed{job=\"network\",device_type=\"gateway\",instance=\"10.0.100.1\",ifName=\"default/eth1\"} > 0) / 1e6",
           "legendFormat": "Download",
           "instant": false,
           "range": true,
@@ -588,7 +588,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "100 * (rate(ifHCOutOctets{job=\"network\",device_type=\"gateway\",instance=\"10.0.100.1\",ifName=\"default/eth1\"}[5m])*8) / on(job,instance,ifIndex) (ifHighSpeed{job=\"network\",device_type=\"gateway\",instance=\"10.0.100.1\",ifName=\"default/eth1\"} > 0) / 1e6",
+          "expr": "100 * (rate(ifHCOutOctets_total{job=\"network\",device_type=\"gateway\",instance=\"10.0.100.1\",ifName=\"default/eth1\"}[5m])*8) / on(job,instance,ifIndex) (ifHighSpeed{job=\"network\",device_type=\"gateway\",instance=\"10.0.100.1\",ifName=\"default/eth1\"} > 0) / 1e6",
           "legendFormat": "Upload",
           "instant": false,
           "range": true,
@@ -698,7 +698,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "increase(ifHCInOctets{job=\"network\",device_type=\"gateway\",instance=\"10.0.100.1\",ifName=\"default/eth1\"}[24h])",
+          "expr": "increase(ifHCInOctets_total{job=\"network\",device_type=\"gateway\",instance=\"10.0.100.1\",ifName=\"default/eth1\"}[24h])",
           "legendFormat": "Downloaded",
           "instant": false,
           "range": true,
@@ -710,7 +710,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "increase(ifHCOutOctets{job=\"network\",device_type=\"gateway\",instance=\"10.0.100.1\",ifName=\"default/eth1\"}[24h])",
+          "expr": "increase(ifHCOutOctets_total{job=\"network\",device_type=\"gateway\",instance=\"10.0.100.1\",ifName=\"default/eth1\"}[24h])",
           "legendFormat": "Uploaded",
           "instant": false,
           "range": true,
@@ -1477,7 +1477,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "rate(ifHCInOctets{job=\"network\",device_type=\"gateway\",instance=\"10.0.100.1\",ifName=\"default/inf.1\"}[5m])*8",
+          "expr": "rate(ifHCInOctets_total{job=\"network\",device_type=\"gateway\",instance=\"10.0.100.1\",ifName=\"default/inf.1\"}[5m])*8",
           "legendFormat": "HOME",
           "instant": false,
           "range": true,
@@ -1489,7 +1489,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "rate(ifHCInOctets{job=\"network\",device_type=\"gateway\",instance=\"10.0.100.1\",ifName=\"default/inf.100\"}[5m])*8",
+          "expr": "rate(ifHCInOctets_total{job=\"network\",device_type=\"gateway\",instance=\"10.0.100.1\",ifName=\"default/inf.100\"}[5m])*8",
           "legendFormat": "MGMT",
           "instant": false,
           "range": true,
@@ -1501,7 +1501,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "rate(ifHCInOctets{job=\"network\",device_type=\"gateway\",instance=\"10.0.100.1\",ifName=\"default/inf.101\"}[5m])*8",
+          "expr": "rate(ifHCInOctets_total{job=\"network\",device_type=\"gateway\",instance=\"10.0.100.1\",ifName=\"default/inf.101\"}[5m])*8",
           "legendFormat": "PROD",
           "instant": false,
           "range": true,
@@ -1513,7 +1513,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "rate(ifHCInOctets{job=\"network\",device_type=\"gateway\",instance=\"10.0.100.1\",ifName=\"default/inf.102\"}[5m])*8",
+          "expr": "rate(ifHCInOctets_total{job=\"network\",device_type=\"gateway\",instance=\"10.0.100.1\",ifName=\"default/inf.102\"}[5m])*8",
           "legendFormat": "LAB",
           "instant": false,
           "range": true,
@@ -1525,7 +1525,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "rate(ifHCInOctets{job=\"network\",device_type=\"gateway\",instance=\"10.0.100.1\",ifName=\"default/inf.200\"}[5m])*8",
+          "expr": "rate(ifHCInOctets_total{job=\"network\",device_type=\"gateway\",instance=\"10.0.100.1\",ifName=\"default/inf.200\"}[5m])*8",
           "legendFormat": "IoT",
           "instant": false,
           "range": true,
@@ -1679,7 +1679,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "rate(ifHCOutOctets{job=\"network\",device_type=\"gateway\",instance=\"10.0.100.1\",ifName=\"default/inf.1\"}[5m])*8",
+          "expr": "rate(ifHCOutOctets_total{job=\"network\",device_type=\"gateway\",instance=\"10.0.100.1\",ifName=\"default/inf.1\"}[5m])*8",
           "legendFormat": "HOME",
           "instant": false,
           "range": true,
@@ -1691,7 +1691,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "rate(ifHCOutOctets{job=\"network\",device_type=\"gateway\",instance=\"10.0.100.1\",ifName=\"default/inf.100\"}[5m])*8",
+          "expr": "rate(ifHCOutOctets_total{job=\"network\",device_type=\"gateway\",instance=\"10.0.100.1\",ifName=\"default/inf.100\"}[5m])*8",
           "legendFormat": "MGMT",
           "instant": false,
           "range": true,
@@ -1703,7 +1703,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "rate(ifHCOutOctets{job=\"network\",device_type=\"gateway\",instance=\"10.0.100.1\",ifName=\"default/inf.101\"}[5m])*8",
+          "expr": "rate(ifHCOutOctets_total{job=\"network\",device_type=\"gateway\",instance=\"10.0.100.1\",ifName=\"default/inf.101\"}[5m])*8",
           "legendFormat": "PROD",
           "instant": false,
           "range": true,
@@ -1715,7 +1715,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "rate(ifHCOutOctets{job=\"network\",device_type=\"gateway\",instance=\"10.0.100.1\",ifName=\"default/inf.102\"}[5m])*8",
+          "expr": "rate(ifHCOutOctets_total{job=\"network\",device_type=\"gateway\",instance=\"10.0.100.1\",ifName=\"default/inf.102\"}[5m])*8",
           "legendFormat": "LAB",
           "instant": false,
           "range": true,
@@ -1727,7 +1727,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "rate(ifHCOutOctets{job=\"network\",device_type=\"gateway\",instance=\"10.0.100.1\",ifName=\"default/inf.200\"}[5m])*8",
+          "expr": "rate(ifHCOutOctets_total{job=\"network\",device_type=\"gateway\",instance=\"10.0.100.1\",ifName=\"default/inf.200\"}[5m])*8",
           "legendFormat": "IoT",
           "instant": false,
           "range": true,
@@ -1881,7 +1881,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "increase(ifHCInOctets{job=\"network\",device_type=\"gateway\",instance=\"10.0.100.1\",ifName=\"default/inf.1\"}[24h])",
+          "expr": "increase(ifHCInOctets_total{job=\"network\",device_type=\"gateway\",instance=\"10.0.100.1\",ifName=\"default/inf.1\"}[24h])",
           "legendFormat": "HOME",
           "instant": true,
           "range": false,
@@ -1893,7 +1893,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "increase(ifHCInOctets{job=\"network\",device_type=\"gateway\",instance=\"10.0.100.1\",ifName=\"default/inf.100\"}[24h])",
+          "expr": "increase(ifHCInOctets_total{job=\"network\",device_type=\"gateway\",instance=\"10.0.100.1\",ifName=\"default/inf.100\"}[24h])",
           "legendFormat": "MGMT",
           "instant": true,
           "range": false,
@@ -1905,7 +1905,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "increase(ifHCInOctets{job=\"network\",device_type=\"gateway\",instance=\"10.0.100.1\",ifName=\"default/inf.101\"}[24h])",
+          "expr": "increase(ifHCInOctets_total{job=\"network\",device_type=\"gateway\",instance=\"10.0.100.1\",ifName=\"default/inf.101\"}[24h])",
           "legendFormat": "PROD",
           "instant": true,
           "range": false,
@@ -1917,7 +1917,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "increase(ifHCInOctets{job=\"network\",device_type=\"gateway\",instance=\"10.0.100.1\",ifName=\"default/inf.102\"}[24h])",
+          "expr": "increase(ifHCInOctets_total{job=\"network\",device_type=\"gateway\",instance=\"10.0.100.1\",ifName=\"default/inf.102\"}[24h])",
           "legendFormat": "LAB",
           "instant": true,
           "range": false,
@@ -1929,7 +1929,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "increase(ifHCInOctets{job=\"network\",device_type=\"gateway\",instance=\"10.0.100.1\",ifName=\"default/inf.200\"}[24h])",
+          "expr": "increase(ifHCInOctets_total{job=\"network\",device_type=\"gateway\",instance=\"10.0.100.1\",ifName=\"default/inf.200\"}[24h])",
           "legendFormat": "IoT",
           "instant": true,
           "range": false,
@@ -2061,7 +2061,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "increase(ifHCOutOctets{job=\"network\",device_type=\"gateway\",instance=\"10.0.100.1\",ifName=\"default/inf.1\"}[24h])",
+          "expr": "increase(ifHCOutOctets_total{job=\"network\",device_type=\"gateway\",instance=\"10.0.100.1\",ifName=\"default/inf.1\"}[24h])",
           "legendFormat": "HOME",
           "instant": true,
           "range": false,
@@ -2073,7 +2073,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "increase(ifHCOutOctets{job=\"network\",device_type=\"gateway\",instance=\"10.0.100.1\",ifName=\"default/inf.100\"}[24h])",
+          "expr": "increase(ifHCOutOctets_total{job=\"network\",device_type=\"gateway\",instance=\"10.0.100.1\",ifName=\"default/inf.100\"}[24h])",
           "legendFormat": "MGMT",
           "instant": true,
           "range": false,
@@ -2085,7 +2085,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "increase(ifHCOutOctets{job=\"network\",device_type=\"gateway\",instance=\"10.0.100.1\",ifName=\"default/inf.101\"}[24h])",
+          "expr": "increase(ifHCOutOctets_total{job=\"network\",device_type=\"gateway\",instance=\"10.0.100.1\",ifName=\"default/inf.101\"}[24h])",
           "legendFormat": "PROD",
           "instant": true,
           "range": false,
@@ -2097,7 +2097,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "increase(ifHCOutOctets{job=\"network\",device_type=\"gateway\",instance=\"10.0.100.1\",ifName=\"default/inf.102\"}[24h])",
+          "expr": "increase(ifHCOutOctets_total{job=\"network\",device_type=\"gateway\",instance=\"10.0.100.1\",ifName=\"default/inf.102\"}[24h])",
           "legendFormat": "LAB",
           "instant": true,
           "range": false,
@@ -2109,7 +2109,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "increase(ifHCOutOctets{job=\"network\",device_type=\"gateway\",instance=\"10.0.100.1\",ifName=\"default/inf.200\"}[24h])",
+          "expr": "increase(ifHCOutOctets_total{job=\"network\",device_type=\"gateway\",instance=\"10.0.100.1\",ifName=\"default/inf.200\"}[24h])",
           "legendFormat": "IoT",
           "instant": true,
           "range": false,
@@ -2254,7 +2254,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "rate(ifHCInOctets{job=\"network\",device_type=\"gateway\",instance=\"10.0.100.1\",ifName=\"default/eth0\"}[5m])*8",
+          "expr": "rate(ifHCInOctets_total{job=\"network\",device_type=\"gateway\",instance=\"10.0.100.1\",ifName=\"default/eth0\"}[5m])*8",
           "legendFormat": "Toward gateway",
           "instant": false,
           "range": true,
@@ -2266,7 +2266,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "rate(ifHCOutOctets{job=\"network\",device_type=\"gateway\",instance=\"10.0.100.1\",ifName=\"default/eth0\"}[5m])*8",
+          "expr": "rate(ifHCOutOctets_total{job=\"network\",device_type=\"gateway\",instance=\"10.0.100.1\",ifName=\"default/eth0\"}[5m])*8",
           "legendFormat": "Toward LAN",
           "instant": false,
           "range": true,
@@ -2375,7 +2375,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "rate(ifHCInOctets{job=\"network\",device_type=\"switch\",instance=\"10.0.100.4\",ifName=~\"gigabitEthernet.*\"}[5m])*8",
+          "expr": "rate(ifHCInOctets_total{job=\"network\",device_type=\"switch\",instance=\"10.0.100.4\",ifName=~\"gigabitEthernet.*\"}[5m])*8",
           "legendFormat": "{{ifName}} \u00b7 {{ifAlias}}",
           "instant": false,
           "range": true,
@@ -2453,7 +2453,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "rate(ifHCOutOctets{job=\"network\",device_type=\"switch\",instance=\"10.0.100.4\",ifName=~\"gigabitEthernet.*\"}[5m])*8",
+          "expr": "rate(ifHCOutOctets_total{job=\"network\",device_type=\"switch\",instance=\"10.0.100.4\",ifName=~\"gigabitEthernet.*\"}[5m])*8",
           "legendFormat": "{{ifName}} \u00b7 {{ifAlias}}",
           "instant": false,
           "range": true,
@@ -2531,7 +2531,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "100 * (rate(ifHCInOctets{job=\"network\",device_type=\"switch\",instance=\"10.0.100.4\",ifName=~\"gigabitEthernet.*\"}[5m])*8) / on(job,instance,ifIndex) (ifHighSpeed{job=\"network\",device_type=\"switch\",instance=\"10.0.100.4\",ifName=~\"gigabitEthernet.*\"} > 0) / 1e6",
+          "expr": "100 * (rate(ifHCInOctets_total{job=\"network\",device_type=\"switch\",instance=\"10.0.100.4\",ifName=~\"gigabitEthernet.*\"}[5m])*8) / on(job,instance,ifIndex) (ifHighSpeed{job=\"network\",device_type=\"switch\",instance=\"10.0.100.4\",ifName=~\"gigabitEthernet.*\"} > 0) / 1e6",
           "legendFormat": "{{ifName}} \u00b7 {{ifAlias}}",
           "instant": false,
           "range": true,
@@ -2610,7 +2610,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "100 * (rate(ifHCOutOctets{job=\"network\",device_type=\"switch\",instance=\"10.0.100.4\",ifName=~\"gigabitEthernet.*\"}[5m])*8) / on(job,instance,ifIndex) (ifHighSpeed{job=\"network\",device_type=\"switch\",instance=\"10.0.100.4\",ifName=~\"gigabitEthernet.*\"} > 0) / 1e6",
+          "expr": "100 * (rate(ifHCOutOctets_total{job=\"network\",device_type=\"switch\",instance=\"10.0.100.4\",ifName=~\"gigabitEthernet.*\"}[5m])*8) / on(job,instance,ifIndex) (ifHighSpeed{job=\"network\",device_type=\"switch\",instance=\"10.0.100.4\",ifName=~\"gigabitEthernet.*\"} > 0) / 1e6",
           "legendFormat": "{{ifName}} \u00b7 {{ifAlias}}",
           "instant": false,
           "range": true,
@@ -2689,7 +2689,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "rate(ifInErrors{job=\"network\",device_type=\"switch\",instance=\"10.0.100.4\",ifName=~\"gigabitEthernet.*\"}[5m]) + on(job,instance,ifIndex) rate(ifOutErrors{job=\"network\",device_type=\"switch\",instance=\"10.0.100.4\",ifName=~\"gigabitEthernet.*\"}[5m])",
+          "expr": "rate(ifInErrors_total{job=\"network\",device_type=\"switch\",instance=\"10.0.100.4\",ifName=~\"gigabitEthernet.*\"}[5m]) + on(job,instance,ifIndex) rate(ifOutErrors_total{job=\"network\",device_type=\"switch\",instance=\"10.0.100.4\",ifName=~\"gigabitEthernet.*\"}[5m])",
           "legendFormat": "{{ifName}} \u00b7 {{ifAlias}}",
           "instant": false,
           "range": true,
@@ -2767,7 +2767,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "rate(ifInDiscards{job=\"network\",device_type=\"switch\",instance=\"10.0.100.4\",ifName=~\"gigabitEthernet.*\"}[5m]) + on(job,instance,ifIndex) rate(ifOutDiscards{job=\"network\",device_type=\"switch\",instance=\"10.0.100.4\",ifName=~\"gigabitEthernet.*\"}[5m])",
+          "expr": "rate(ifInDiscards_total{job=\"network\",device_type=\"switch\",instance=\"10.0.100.4\",ifName=~\"gigabitEthernet.*\"}[5m]) + on(job,instance,ifIndex) rate(ifOutDiscards_total{job=\"network\",device_type=\"switch\",instance=\"10.0.100.4\",ifName=~\"gigabitEthernet.*\"}[5m])",
           "legendFormat": "{{ifName}} \u00b7 {{ifAlias}}",
           "instant": false,
           "range": true,

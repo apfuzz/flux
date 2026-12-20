@@ -53,6 +53,22 @@ spec:
         memory: 1Gi
     volumeClaim:
       storageClassName: longhorn
+    environment:
+      GOOGLE_APPLICATION_CREDENTIALS: /var/run/gcp/credentials.json
+    extraVolumes:
+      - name: gcp-wif
+        projected:
+          sources:
+            - serviceAccountToken:
+                audience: https://iam.googleapis.com/projects/978200017243/locations/global/workloadIdentityPools/fivealive/providers/fivealive-kubernetes
+                expirationSeconds: 3600
+                path: token
+            - configMap:
+                name: atlantis-gcp-wif
+    extraVolumeMounts:
+      - name: gcp-wif
+        mountPath: /var/run/gcp
+        readOnly: true
     loadEnvFromSecrets:
       - aws-credentials
       - azure-credentials

@@ -72,6 +72,7 @@ spec:
     loadEnvFromSecrets:
       - aws-credentials
       - azure-credentials
+      - ibm-credentials
       - oci-config
   postRenderers:
     - kustomize:

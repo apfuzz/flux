@@ -117,6 +117,12 @@ spec:
                 target_label: instance
               - target_label: __address__
                 replacement: snmp-exporter.gangsterkitties.com
+            metric_relabel_configs:
+              - source_labels: [__name__]
+                regex: '(ifHC(In|Out)(Octets|UcastPkts|MulticastPkts|BroadcastPkts)|if(In|Out)(Errors|Discards|Octets|UcastPkts|NUcastPkts|MulticastPkts|BroadcastPkts)|ifInUnknownProtos)'
+                target_label: __name__
+                replacement: '${1}_total'
+                action: replace
 
           - job_name: omada-device
             scrape_timeout: 25s

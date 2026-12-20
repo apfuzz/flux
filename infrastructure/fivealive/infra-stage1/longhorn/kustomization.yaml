@@ -6,3 +6,4 @@ resources:
   - longhorn-manager-ingress-policy.yaml
   - longhorn-csi-plugin-ingress-policy.yaml
   - longhorn-ui-ingress-policy.yaml
+  - storageclass-single-replica.yaml

@@ -24,7 +24,7 @@ spec:
           memory: 1Gi
     compactor:
       persistence:
-        storageClass: longhorn
+        storageClass: longhorn-single-replica
         size: 30Gi
       resources:
         requests:

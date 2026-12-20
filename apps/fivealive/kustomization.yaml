@@ -33,6 +33,7 @@ resources:
   - ./openbao
   - ./roundcube
   - ./reflector
+  - ./renovate
   - ./reloader
   - ./talos-etcd
 patches:

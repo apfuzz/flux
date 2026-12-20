@@ -1,0 +1,14 @@
+{
+  "platform": "forgejo",
+  "endpoint": "https://git.gangsterkitties.com/api/v1/",
+  "repositories": ["gangsterkitties/docker"],
+  "autodiscover": false,
+  "onboarding": true,
+  "requireConfig": "required",
+  "binarySource": "install",
+  "dryRun": "full",
+  "allowedCommands": [],
+  "force": {
+    "automerge": false
+  }
+}

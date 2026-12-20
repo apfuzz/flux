@@ -11,5 +11,7 @@
   "allowedCommands": [],
   "force": {
     "automerge": false
-  }
+  },
+  "minimumReleaseAge": "7 days",
+  "prConcurrentLimit": 5
 }

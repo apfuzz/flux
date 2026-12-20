@@ -41,6 +41,10 @@ spec:
           type: local
           local:
             directory: /rules
+      ingester:
+        max_chunk_age: 4h
+      querier:
+        query_ingesters_within: 5h
       compactor:
         retention_enabled: true
         delete_request_store: s3

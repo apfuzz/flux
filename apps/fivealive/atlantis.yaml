@@ -55,6 +55,7 @@ spec:
       storageClassName: longhorn
     loadEnvFromSecrets:
       - aws-credentials
+      - azure-credentials
       - oci-config
   postRenderers:
     - kustomize:

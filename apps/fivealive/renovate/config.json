@@ -3,7 +3,8 @@
   "endpoint": "https://git.gangsterkitties.com/api/v1/",
   "repositories": [
     "gangsterkitties/ansible",
-    "gangsterkitties/docker"
+    "gangsterkitties/docker",
+    "gangsterkitties/podman"
   ],
   "autodiscover": false,
   "onboarding": true,

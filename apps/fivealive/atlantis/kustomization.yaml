@@ -8,4 +8,5 @@ resources:
   - aws-credentials.yaml
   - azure-credentials.yaml
   - gcp-wif.yaml
+  - ibm-credentials.yaml
   - oci-credentials.yaml

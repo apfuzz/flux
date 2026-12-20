@@ -22,9 +22,18 @@ spec:
       workflows:
         default:
           plan:
-            steps: [init, plan]
+            steps:
+              - env:
+                  name: TF_VAR_use_atlantis_role
+                  value: "true"
+              - init
+              - plan
           apply:
-            steps: [apply]
+            steps:
+              - env:
+                  name: TF_VAR_use_atlantis_role
+                  value: "true"
+              - apply
       metrics:
         prometheus:
           endpoint: /metrics

@@ -89,9 +89,10 @@ spec:
                   - jarvis.gangsterkitties.com:9100
                 labels:
                   env: genai
-              # - targets: ['54.161.174.188:9100']
-              #   labels:
-              #     instance: 'www.gangsterkitties.com'
+              - targets:
+                  - origin.gangsterkitties.com:9100
+                labels:
+                  target_name: www
 
           - job_name: network
             scheme: https

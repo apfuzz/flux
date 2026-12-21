@@ -1,0 +1,121 @@
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: longhorn
+  namespace: longhorn
+  labels:
+    release: kps
+spec:
+  groups:
+    - name: longhorn.volume
+      rules:
+        - alert: LonghornVolumeFaulted
+          expr: longhorn_volume_robustness{state="faulted"} == 1
+          for: 1m
+          labels:
+            severity: critical
+          annotations:
+            summary: "Longhorn volume {{ $labels.volume }} is faulted"
+            description: >-
+              Longhorn volume {{ $labels.volume }} associated with PVC
+              {{ $labels.pvc_namespace }}/{{ $labels.pvc }} is faulted.
+              No healthy replicas are available.
+
+        - alert: LonghornVolumeDegraded
+          expr: longhorn_volume_robustness{state="degraded"} == 1
+          for: 15m
+          labels:
+            severity: warning
+          annotations:
+            summary: "Longhorn volume {{ $labels.volume }} is degraded"
+            description: >-
+              Longhorn volume {{ $labels.volume }} associated with PVC
+              {{ $labels.pvc_namespace }}/{{ $labels.pvc }} has been
+              degraded for more than 15 minutes. Check replica health
+              and rebuild status.
+
+    - name: longhorn.disk
+      rules:
+        - alert: LonghornDiskNotReady
+          expr: longhorn_disk_status{condition="ready"} == 0
+          for: 2m
+          labels:
+            severity: critical
+          annotations:
+            summary: "Longhorn disk is not ready on {{ $labels.node }}"
+            description: >-
+              Disk {{ $labels.disk }} on {{ $labels.node }} has been
+              unavailable for more than 2 minutes.
+              Reason: {{ $labels.condition_reason }}.
+
+        - alert: LonghornDiskNotSchedulable
+          expr: longhorn_disk_status{condition="schedulable"} == 0
+          for: 15m
+          labels:
+            severity: warning
+          annotations:
+            summary: "Longhorn disk is not schedulable on {{ $labels.node }}"
+            description: >-
+              Disk {{ $labels.disk }} on {{ $labels.node }} has been
+              unable to accept new replicas for more than 15 minutes.
+              Reason: {{ $labels.condition_reason }}.
+
+        - alert: LonghornDiskHealthFailure
+          expr: longhorn_disk_health == 0
+          for: 1m
+          labels:
+            severity: critical
+          annotations:
+            summary: "Longhorn disk health failure on {{ $labels.node }}"
+            description: >-
+              Disk {{ $labels.disk }} on {{ $labels.node }} has
+              reported an unhealthy SMART status.
+
+        - alert: LonghornDiskSpaceLow
+          expr: |
+            (
+              100 * longhorn_disk_usage_bytes
+              / longhorn_disk_capacity_bytes
+            ) > 75
+          for: 15m
+          labels:
+            severity: warning
+          annotations:
+            summary: "Longhorn disk space is low on {{ $labels.node }}"
+            description: >-
+              Disk {{ $labels.disk }} on {{ $labels.node }} is
+              {{ $value | printf "%.1f" }}% utilized.
+              Disk utilization has exceeded 75% for 15 minutes.
+
+        - alert: LonghornDiskSpaceCritical
+          expr: |
+            (
+              100 * longhorn_disk_usage_bytes
+              / longhorn_disk_capacity_bytes
+            ) > 85
+          for: 5m
+          labels:
+            severity: critical
+          annotations:
+            summary: "Longhorn disk space is critically low on {{ $labels.node }}"
+            description: >-
+              Disk {{ $labels.disk }} on {{ $labels.node }} is
+              {{ $value | printf "%.1f" }}% utilized.
+              Disk utilization has exceeded 85% for 5 minutes.
+
+    - name: longhorn.nvme
+      rules:
+        - alert: LonghornNVMeEnduranceWarning
+          expr: |
+            longhorn_disk_health_attribute_raw{
+              attribute="PercentageUsed"
+            } >= 80
+          for: 1h
+          labels:
+            severity: warning
+          annotations:
+            summary: "NVMe endurance warning on {{ $labels.node }}"
+            description: >-
+              Disk {{ $labels.disk }} on {{ $labels.node }} has
+              consumed {{ $value | printf "%.0f" }}% of its estimated
+              endurance. Consider scheduling disk replacement.

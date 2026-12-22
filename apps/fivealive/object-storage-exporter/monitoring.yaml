@@ -1,0 +1,67 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: object-storage-exporter
+  labels: {app.kubernetes.io/name: object-storage-exporter}
+spec:
+  selector: {app.kubernetes.io/name: object-storage-exporter}
+  ports: [{name: metrics, port: 9108, targetPort: metrics}]
+---
+apiVersion: monitoring.coreos.com/v1
+kind: ServiceMonitor
+metadata:
+  name: object-storage-exporter
+  labels: {release: kps}
+spec:
+  selector:
+    matchLabels: {app.kubernetes.io/name: object-storage-exporter}
+  endpoints:
+    - port: metrics
+      interval: 60s
+---
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: object-storage-exporter
+  labels: {release: kps}
+spec:
+  groups:
+    - name: object-storage
+      rules:
+        - record: object_storage:oci_usage_percent
+          expr: |
+            100 * sum by (provider, region) (
+              max by (provider, region, bucket, tier) (object_storage_bucket_size_bytes{provider="oci"})
+            ) / max by (provider, region) (object_storage_quota_bytes{provider="oci"})
+        - alert: OCIObjectStorageUsageHigh
+          expr: object_storage:oci_usage_percent >= 80 and object_storage:oci_usage_percent < 90
+          for: 15m
+          labels: {severity: warning}
+          annotations:
+            summary: 'OCI storage usage is {{ $value | printf "%.1f" }}% of the shared allowance'
+        - alert: OCIObjectStorageUsageCritical
+          expr: object_storage:oci_usage_percent >= 90
+          for: 5m
+          labels: {severity: critical}
+          annotations:
+            summary: 'OCI storage usage is {{ $value | printf "%.1f" }}% of the shared allowance'
+        - alert: ObjectStorageCollectionFailed
+          expr: object_storage_collection_success == 0
+          for: 10m
+          labels: {severity: warning}
+          annotations:
+            summary: 'Object storage collection failed for {{ $labels.collector }}'
+        - alert: ObjectStorageSourceStale
+          expr: max by (provider, bucket) (object_storage_source_stale) == 1
+          for: 15m
+          labels: {severity: warning}
+          annotations:
+            summary: 'Stale storage data for {{ $labels.bucket }}'
+        - alert: ObjectStorageMetricsMissing
+          expr: |
+            absent(object_storage_collection_success{collector="monitoring"})
+            or absent(object_storage_collection_success{collector="cloudwatch"})
+          for: 15m
+          labels: {severity: warning}
+          annotations:
+            summary: 'No metrics from {{ $labels.collector }} for 15 minutes'

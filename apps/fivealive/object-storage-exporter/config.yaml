@@ -1,0 +1,39 @@
+server:
+  listen_address: ":9108"
+logging:
+  level: info
+  format: json
+oci:
+  enabled: true
+  region: us-ashburn-1
+  collection_interval: 1h
+  timeout: 30s
+  max_attempts: 3
+  lookback: 24h
+  max_source_age: 6h
+  quota_bytes: 20000000000
+  buckets:
+    - backups-87836769
+    - forgejo-87836769
+    - loki-chunks-87836769
+aws:
+  enabled: true
+  region: us-east-1
+  collection_interval: 12h
+  timeout: 30s
+  max_attempts: 3
+  lookback: 120h
+  max_source_age: 72h
+  buckets:
+    - thanos-266798532288-us-east-1-an
+  storage_classes:
+    - name: StandardStorage
+      cost_per_gib_month: 0.023
+  cost_explorer:
+    enabled: false
+    collection_interval: 24h
+    timeout: 30s
+    max_attempts: 1
+    tags:
+      Application: thanos
+      Cluster: fivealive

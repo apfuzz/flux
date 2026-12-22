@@ -4,7 +4,8 @@
   "repositories": [
     "gangsterkitties/ansible",
     "gangsterkitties/docker",
-    "gangsterkitties/podman"
+    "gangsterkitties/podman",
+    "gangsterkitties/terraform"
   ],
   "autodiscover": false,
   "onboarding": true,

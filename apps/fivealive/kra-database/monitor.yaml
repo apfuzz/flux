@@ -1,0 +1,14 @@
+---
+apiVersion: monitoring.coreos.com/v1
+kind: PodMonitor
+metadata:
+  name: kra-custom
+  namespace: kube-resource-advisor
+  labels:
+    release: kps
+spec:
+  selector:
+    matchLabels:
+      cnpg.io/cluster: kra
+  podMetricsEndpoints:
+    - port: metrics

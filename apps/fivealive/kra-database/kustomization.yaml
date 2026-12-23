@@ -5,3 +5,8 @@ resources:
   - namespace.yaml
   - secrets.yaml
   - network.yaml
+  - objectstore.yaml
+  - cluster.yaml
+  - schedule.yaml
+  - monitor.yaml
+  - alerts.yaml

@@ -1,0 +1,90 @@
+---
+apiVersion: postgresql.cnpg.io/v1
+kind: Cluster
+metadata:
+  name: kra
+  namespace: kube-resource-advisor
+spec:
+  instances: 1
+  imageName: ghcr.io/cloudnative-pg/postgresql:18.3-system-trixie
+  enablePDB: false
+  enableSuperuserAccess: false
+  storage:
+    storageClass: longhorn
+    size: 5Gi
+  resources:
+    requests: {cpu: 50m, memory: 256Mi}
+    limits: {memory: 512Mi}
+  affinity:
+    additionalPodAntiAffinity:
+      preferredDuringSchedulingIgnoredDuringExecution:
+        - weight: 100
+          podAffinityTerm:
+            namespaces: [postgres]
+            topologyKey: kubernetes.io/hostname
+            labelSelector:
+              matchLabels:
+                cnpg.io/cluster: fivealive
+                cnpg.io/podRole: instance
+  plugins:
+    - name: barman-cloud.cloudnative-pg.io
+      isWALArchiver: true
+      parameters:
+        barmanObjectName: backups-postgres-kra
+        serverName: kra
+  postgresql:
+    pg_hba:
+      - host all kra_provisioner all reject
+      - hostnossl kra all all reject
+  bootstrap:
+    initdb:
+      database: kra
+      owner: kra_provisioner
+      # Run once as the bootstrap administrator before password reconciliation.
+      postInitApplicationSQL:
+        - CREATE ROLE kra_owner NOLOGIN
+        - CREATE ROLE kra_migrator NOLOGIN NOINHERIT
+        - GRANT kra_owner TO kra_migrator WITH INHERIT FALSE, SET TRUE, ADMIN FALSE
+        - REVOKE CREATE ON SCHEMA public FROM PUBLIC
+        - REVOKE CONNECT ON DATABASE kra FROM PUBLIC
+        - GRANT CREATE ON DATABASE kra TO kra_owner
+        - GRANT CONNECT ON DATABASE kra TO kra_migrator
+        - CREATE ROLE kra_writer NOLOGIN
+        - GRANT CONNECT ON DATABASE kra TO kra_writer
+        - CREATE ROLE kra_importer NOLOGIN
+        - GRANT CONNECT ON DATABASE kra TO kra_importer
+        - CREATE ROLE kra_reader NOLOGIN
+        - GRANT CONNECT ON DATABASE kra TO kra_reader
+        - CREATE ROLE kra_maintenance NOLOGIN
+        - GRANT CONNECT ON DATABASE kra TO kra_maintenance
+  managed:
+    roles:
+      - name: kra_owner
+        login: false
+        disablePassword: true
+      - name: kra_migrator
+        login: true
+        inherit: false
+        inRoles: [kra_owner]
+        passwordSecret:
+          name: kra-migrator
+      - name: kra_writer
+        login: true
+        inherit: false
+        passwordSecret:
+          name: kra-writer
+      - name: kra_importer
+        login: true
+        inherit: false
+        passwordSecret:
+          name: kra-importer
+      - name: kra_reader
+        login: true
+        inherit: false
+        passwordSecret:
+          name: kra-reader
+      - name: kra_maintenance
+        login: true
+        inherit: false
+        passwordSecret:
+          name: kra-maintenance

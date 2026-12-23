@@ -1,0 +1,35 @@
+---
+apiVersion: barmancloud.cnpg.io/v1
+kind: ObjectStore
+metadata:
+  name: backups-postgres-kra
+  namespace: kube-resource-advisor
+spec:
+  configuration:
+    destinationPath: s3://backups-87836769/postgres/kra
+    endpointURL: https://vhcompat.objectstorage.us-ashburn-1.oci.customer-oci.com
+    s3Credentials:
+      accessKeyId:
+        name: kra-backup
+        key: AWS_ACCESS_KEY_ID
+      secretAccessKey:
+        name: kra-backup
+        key: AWS_SECRET_ACCESS_KEY
+    data:
+      compression: gzip
+    wal:
+      compression: gzip
+  instanceSidecarConfiguration:
+    resources:
+      requests: {cpu: 10m, memory: 64Mi}
+      limits: {memory: 192Mi}
+    env:
+    - name: AWS_REQUEST_CHECKSUM_CALCULATION
+      value: when_required
+    - name: AWS_RESPONSE_CHECKSUM_VALIDATION
+      value: when_required
+    - name: AWS_REGION
+      value: us-ashburn-1
+    - name: AWS_DEFAULT_REGION
+      value: us-ashburn-1
+  retentionPolicy: 21d

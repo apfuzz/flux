@@ -1,0 +1,51 @@
+---
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: kra-database
+  namespace: kube-resource-advisor
+  labels:
+    release: kps
+spec:
+  groups:
+    - name: kra.database
+      rules:
+        - alert: KraPostgresUnavailable
+          expr: absent(cnpg_collector_up{namespace="kube-resource-advisor",job="kube-resource-advisor/kra-custom"} == 1)
+          for: 5m
+          labels: {severity: critical}
+          annotations:
+            summary: KRA PostgreSQL is down or its metrics are missing
+        # Keep denominators aligned with Cluster and ObjectStore memory limits.
+        - alert: KraDatabaseMemoryHigh
+          expr: |
+            max by (namespace, pod, container) (
+              container_memory_working_set_bytes{namespace="kube-resource-advisor",pod=~"kra-[0-9]+",container="postgres"}
+            ) / (512 * 1024^2) > 0.9
+            or
+            max by (namespace, pod, container) (
+              container_memory_working_set_bytes{namespace="kube-resource-advisor",pod=~"kra-[0-9]+",container="plugin-barman-cloud"}
+            ) / (192 * 1024^2) > 0.9
+          for: 10m
+          labels: {severity: warning}
+          annotations:
+            summary: KRA database container exceeds 90% of its memory limit
+        - alert: KraWalGrowth
+          expr: cnpg_collector_pg_wal{value="size",namespace="kube-resource-advisor"} > 2 * 1024^3
+          for: 15m
+          labels: {severity: warning}
+          annotations:
+            summary: KRA WAL exceeds 2 GiB on the 5 GiB volume
+        - alert: KraWalArchiveFailure
+          expr: increase(cnpg_pg_stat_archiver_failed_count{namespace="kube-resource-advisor"}[15m]) > 0
+          labels: {severity: warning}
+          annotations:
+            summary: KRA WAL archiving has failed in the last 15 minutes
+        - alert: KraBackupFailed
+          expr: |
+            max by (namespace) (barman_cloud_cloudnative_pg_io_last_failed_backup_timestamp{namespace="kube-resource-advisor"})
+            > max by (namespace) (barman_cloud_cloudnative_pg_io_last_available_backup_timestamp{namespace="kube-resource-advisor"})
+          for: 15m
+          labels: {severity: critical}
+          annotations:
+            summary: Latest KRA backup failed

@@ -16,6 +16,7 @@ oci:
     - backups-87836769
     - forgejo-87836769
     - loki-chunks-87836769
+    - postgres-87836769
 aws:
   enabled: true
   region: us-east-1

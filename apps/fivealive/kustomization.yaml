@@ -27,6 +27,7 @@ resources:
   - ./forgejo-runner
   - ./kps
   - ./kube-resource-advisor
+  - ./kra-database
   - ./object-storage-exporter
   - ./kubelet-serving-cert-approver
   - ./loki

@@ -66,7 +66,7 @@ spec:
     # S3-compatible archive traffic from the in-pod Barman plugin.
     - toFQDNs:
         - matchName: vhcompat.objectstorage.us-ashburn-1.oci.customer-oci.com
-        - matchName: backups-87836769.vhcompat.objectstorage.us-ashburn-1.oci.customer-oci.com
+        - matchName: postgres-87836769.vhcompat.objectstorage.us-ashburn-1.oci.customer-oci.com
       toPorts:
         - ports: [{port: "443", protocol: TCP}]
 ---

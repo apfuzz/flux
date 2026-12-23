@@ -1,0 +1,91 @@
+---
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: kra-postgres
+  namespace: kube-resource-advisor
+spec:
+  endpointSelector:
+    matchLabels:
+      cnpg.io/cluster: kra
+  ingress:
+    # Same-namespace CNPG instances and bootstrap workers.
+    - fromEndpoints:
+        - matchLabels:
+            cnpg.io/cluster: kra
+      toPorts:
+        - ports: [{port: "5432", protocol: TCP}]
+    # Only explicitly labelled local database clients.
+    - fromEndpoints:
+        - matchExpressions:
+            - key: kra-client
+              operator: In
+              values: [admin, assessment, web]
+      toPorts:
+        - ports: [{port: "5432", protocol: TCP}]
+    # Instance manager status and kubelet probes.
+    - fromEntities: [host, remote-node]
+      toPorts:
+        - ports: [{port: "8000", protocol: TCP}]
+    # Operator reconciliation.
+    - fromEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: cnpg-system
+            k8s:app.kubernetes.io/name: cloudnative-pg
+      toPorts:
+        - ports: [{port: "8000", protocol: TCP}]
+    # KPS PodMonitor only.
+    - fromEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: monitoring
+            k8s:app.kubernetes.io/name: prometheus
+            k8s:app.kubernetes.io/instance: kps-prometheus
+      toPorts:
+        - ports: [{port: "9187", protocol: TCP}]
+  egress:
+    # Instance manager and plugin read Kubernetes resources.
+    - toEntities: [kube-apiserver]
+      toPorts:
+        - ports: [{port: "6443", protocol: TCP}]
+    # Local cluster replication and joins.
+    - toEndpoints:
+        - matchLabels:
+            cnpg.io/cluster: kra
+      toPorts:
+        - ports: [{port: "5432", protocol: TCP}]
+    # Enable DNS proxy learning for the OCI endpoint.
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: kube-system
+            k8s:k8s-app: kube-dns
+      toPorts:
+        - ports: [{port: "53", protocol: ANY}]
+          rules:
+            dns:
+              - matchPattern: "*"
+    # S3-compatible archive traffic from the in-pod Barman plugin.
+    - toFQDNs:
+        - matchName: vhcompat.objectstorage.us-ashburn-1.oci.customer-oci.com
+        - matchName: postgres-87836769.vhcompat.objectstorage.us-ashburn-1.oci.customer-oci.com
+      toPorts:
+        - ports: [{port: "443", protocol: TCP}]
+---
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: kra-admin
+  namespace: kube-resource-advisor
+spec:
+  endpointSelector:
+    matchLabels:
+      kra-client: admin
+  ingressDeny:
+    - {}
+  egress:
+    # DNS is already allowed cluster-wide.
+    - toEndpoints:
+        - matchLabels:
+            cnpg.io/cluster: kra
+            cnpg.io/podRole: instance
+      toPorts:
+        - ports: [{port: "5432", protocol: TCP}]

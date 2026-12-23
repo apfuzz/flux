@@ -10,85 +10,267 @@ data:
       endpoint_url: https://vhcompat.objectstorage.us-ashburn-1.oci.customer-oci.com
       region: us-ashburn-1
 
+    # Application backups are produced locally and stored on the UGREEN
+    # NFS share. The shakenbake upload service copies them to OCI.
+    # Each destination is checked independently using equivalent artifact
+    # selection, freshness and minimum size requirements. A stale or missing
+    # upload is therefore reported independently of the local copy.
     backups:
-      - name: 389ds
+      # --- 389ds ------------------------------------------------------------
+      - name: 389ds-nfs
         backend: nfs
         path: /backups/389ds
         pattern: "389ds-backup-*.tar.gz"
         timestamp_format: "389ds-backup-%Y%m%d%H%M.tar.gz"
-        max_age: 30h
+        freshness_policy: calendar_day
+        timezone: America/New_York
         min_size: 10KiB
 
-      - name: forgejo
+      - name: 389ds-oci
+        backend: s3
+        bucket: backups-87836769
+        prefix: "shakenbake/389ds/"
+        pattern: "389ds-backup-*.tar.gz"
+        timestamp_format: "389ds-backup-%Y%m%d%H%M.tar.gz"
+        freshness_policy: calendar_day
+        timezone: America/New_York
+        min_size: 10KiB
+
+      # --- Forgejo ----------------------------------------------------------
+      # Only the .tar.gz dump is a backup. The historical ZIP archives, test
+      # artifacts, temporary files and helper scripts stay uncovered by the
+      # pattern and are never downloaded.
+      - name: forgejo-nfs
         backend: nfs
         path: /backups/forgejo
         pattern: "forgejo-dump-*.tar.gz"
         timestamp_format: "forgejo-dump-%Y-%m-%d.tar.gz"
         timestamp_precision: date
-        max_age: 30h
+        freshness_policy: calendar_day
+        timezone: America/New_York
         min_size: 10MiB
 
-      - name: forgejo-db
+      - name: forgejo-oci
+        backend: s3
+        bucket: backups-87836769
+        prefix: "shakenbake/forgejo/"
+        pattern: "forgejo-dump-*.tar.gz"
+        timestamp_format: "forgejo-dump-%Y-%m-%d.tar.gz"
+        timestamp_precision: date
+        freshness_policy: calendar_day
+        timezone: America/New_York
+        min_size: 10MiB
+
+      # --- Forgejo database -------------------------------------------------
+      - name: forgejo-db-nfs
         backend: nfs
         path: /backups/forgejo-db
         pattern: "forgejo-db-*.dump.gz"
         timestamp_format: "forgejo-db-%Y-%m-%d.dump.gz"
         timestamp_precision: date
-        max_age: 30h
+        freshness_policy: calendar_day
+        timezone: America/New_York
         min_size: 100KiB
 
-      - name: komodo
+      - name: forgejo-db-oci
+        backend: s3
+        bucket: backups-87836769
+        prefix: "shakenbake/forgejo-db/"
+        pattern: "forgejo-db-*.dump.gz"
+        timestamp_format: "forgejo-db-%Y-%m-%d.dump.gz"
+        timestamp_precision: date
+        freshness_policy: calendar_day
+        timezone: America/New_York
+        min_size: 100KiB
+
+      # --- Home -------------------------------------------------------------
+      - name: home-nfs
+        backend: nfs
+        path: /backups/home
+        pattern: "home-*.tar.gz"
+        timestamp_format: "home-%Y-%m-%d.tar.gz"
+        timestamp_precision: date
+        freshness_policy: calendar_day
+        timezone: America/New_York
+        min_size: 10MiB
+
+      - name: home-oci
+        backend: s3
+        bucket: backups-87836769
+        prefix: "shakenbake/home/"
+        pattern: "home-*.tar.gz"
+        timestamp_format: "home-%Y-%m-%d.tar.gz"
+        timestamp_precision: date
+        freshness_policy: calendar_day
+        timezone: America/New_York
+        min_size: 10MiB
+
+      # --- Komodo -----------------------------------------------------------
+      # A backup is a timestamped directory of per-object dumps. Stats.gz is
+      # generated metadata and satisfies neither the count nor the aggregate
+      # size. Production has 22 eligible files totalling 47,768 bytes.
+      - name: komodo-nfs
         backend: nfs
         path: /backups/komodo
         timestamp_source: directory
         pattern: "????-??-??_??-??-??"
         timestamp_format: "%Y-%m-%d_%H-%M-%S"
-        max_age: 30h
+        freshness_policy: calendar_day
+        timezone: America/New_York
         min_size: 5KiB
         contents:
           pattern: "*.gz"
-          min_count: 20
+          min_count: 22
+          exclude:
+            - Stats.gz
 
-      - name: phpipam-db
+      - name: komodo-oci
+        backend: s3
+        bucket: backups-87836769
+        prefix: "shakenbake/komodo/"
+        timestamp_source: directory
+        pattern: "????-??-??_??-??-??"
+        timestamp_format: "%Y-%m-%d_%H-%M-%S"
+        freshness_policy: calendar_day
+        timezone: America/New_York
+        min_size: 5KiB
+        contents:
+          pattern: "*.gz"
+          min_count: 22
+          exclude:
+            - Stats.gz
+
+      # --- Omada ------------------------------------------------------------
+      # The scheduled autobackup name embeds the controller version, the
+      # retention window and an epoch suffix, all of which vary between
+      # releases. The timestamp is therefore extracted by regex rather than a
+      # positional format. manual_omada_backup files never match.
+      - name: omada-config-nfs
+        backend: nfs
+        path: /backups/omada
+        pattern: "autobackup_*.cfg"
+        timestamp_regex: 'autobackup_\d+(?:\.\d+)*_(?:\d+days_)?(?P<timestamp>\d{4}-\d{2}-\d{2}_\d{2}-\d{2}-\d{2})_\d+(?:_\d+days)?\.cfg'
+        freshness_policy: calendar_day
+        timezone: America/New_York
+        min_size: 300KiB
+
+      - name: omada-config-oci
+        backend: s3
+        bucket: backups-87836769
+        prefix: "shakenbake/omada/"
+        pattern: "autobackup_*.cfg"
+        timestamp_regex: 'autobackup_\d+(?:\.\d+)*_(?:\d+days_)?(?P<timestamp>\d{4}-\d{2}-\d{2}_\d{2}-\d{2}-\d{2})_\d+(?:_\d+days)?\.cfg'
+        freshness_policy: calendar_day
+        timezone: America/New_York
+        min_size: 300KiB
+
+      # The client inventory is a compressed CSV, so its size is small by
+      # nature and validated independently of the configuration file.
+      - name: omada-data-nfs
+        backend: nfs
+        path: /backups/omada
+        pattern: "autobackup_*_data.zip"
+        timestamp_regex: 'autobackup_\d+(?:\.\d+)*_(?:\d+days_)?(?P<timestamp>\d{4}-\d{2}-\d{2}_\d{2}-\d{2}-\d{2})_\d+(?:_\d+days)?_data\.zip'
+        freshness_policy: calendar_day
+        timezone: America/New_York
+        min_size: 1KiB
+
+      - name: omada-data-oci
+        backend: s3
+        bucket: backups-87836769
+        prefix: "shakenbake/omada/"
+        pattern: "autobackup_*_data.zip"
+        timestamp_regex: 'autobackup_\d+(?:\.\d+)*_(?:\d+days_)?(?P<timestamp>\d{4}-\d{2}-\d{2}_\d{2}-\d{2}-\d{2})_\d+(?:_\d+days)?_data\.zip'
+        freshness_policy: calendar_day
+        timezone: America/New_York
+        min_size: 1KiB
+
+      # --- phpIPAM ----------------------------------------------------------
+      - name: phpipam-nfs
         backend: nfs
         path: /backups/phpipam
         pattern: "phpipam-*.sql.gz"
         timestamp_format: "phpipam-%Y-%m-%d.sql.gz"
         timestamp_precision: date
-        max_age: 30h
+        freshness_policy: calendar_day
+        timezone: America/New_York
         min_size: 10KiB
 
-      - name: openbao
+      - name: phpipam-oci
         backend: s3
         bucket: backups-87836769
-        prefix: "vault/"
-        pattern: "vault-*.snapshot.gz"
-        timestamp_format: "vault-%Y-%m-%d-%H-%M.snapshot.gz"
-        max_age: 30h
-        min_size: 100KiB
+        prefix: "shakenbake/phpipam/"
+        pattern: "phpipam-*.sql.gz"
+        timestamp_format: "phpipam-%Y-%m-%d.sql.gz"
+        timestamp_precision: date
+        freshness_policy: calendar_day
+        timezone: America/New_York
+        min_size: 10KiB
 
-      - name: technitium
+      # --- Technitium -------------------------------------------------------
+      - name: technitium-nfs
         backend: nfs
         path: /backups/technitium
         pattern: "technitium-backup-*.zip"
         timestamp_format: "technitium-backup-%Y%m%d%H%M.zip"
-        max_age: 30h
+        freshness_policy: calendar_day
+        timezone: America/New_York
         min_size: 20MiB
 
-      - name: talos-etcd
+      - name: technitium-oci
         backend: s3
         bucket: backups-87836769
-        prefix: "talos/"
-        pattern: "fivealive-cp-etcd-*.snapshot.gz"
-        timestamp_format: "fivealive-cp-etcd-%Y-%m-%d-%H-%M.snapshot.gz"
-        max_age: 30h
-        min_size: 10MiB
+        prefix: "shakenbake/technitium/"
+        pattern: "technitium-backup-*.zip"
+        timestamp_format: "technitium-backup-%Y%m%d%H%M.zip"
+        freshness_policy: calendar_day
+        timezone: America/New_York
+        min_size: 20MiB
 
-      - name: traefik
+      # --- Traefik ----------------------------------------------------------
+      - name: traefik-nfs
         backend: nfs
         path: /backups/traefik
         pattern: "traefik-backup-*.tar.gz"
         timestamp_format: "traefik-backup-%Y-%m-%d.tar.gz"
         timestamp_precision: date
-        max_age: 30h
+        freshness_policy: calendar_day
+        timezone: America/New_York
         min_size: 10KiB
+
+      - name: traefik-oci
+        backend: s3
+        bucket: backups-87836769
+        prefix: "shakenbake/traefik/"
+        pattern: "traefik-backup-*.tar.gz"
+        timestamp_format: "traefik-backup-%Y-%m-%d.tar.gz"
+        timestamp_precision: date
+        freshness_policy: calendar_day
+        timezone: America/New_York
+        min_size: 10KiB
+
+      # --- OpenBao (OCI only) -----------------------------------------------
+      # The snapshot is not copied to the NFS share, so no NFS definition
+      # exists for it.
+      - name: openbao-oci
+        backend: s3
+        bucket: backups-87836769
+        prefix: "vault/"
+        pattern: "vault-*.snapshot.gz"
+        timestamp_format: "vault-%Y-%m-%d-%H-%M.snapshot.gz"
+        freshness_policy: max_age
+        timezone: UTC
+        max_age: 30h
+        min_size: 100KiB
+
+      # --- Talos etcd (OCI only) --------------------------------------------
+      - name: talos-etcd-oci
+        backend: s3
+        bucket: backups-87836769
+        prefix: "talos/"
+        pattern: "fivealive-cp-etcd-*.snapshot.gz"
+        timestamp_format: "fivealive-cp-etcd-%Y-%m-%d-%H-%M.snapshot.gz"
+        freshness_policy: max_age
+        timezone: UTC
+        max_age: 30h
+        min_size: 10MiB

@@ -6,7 +6,7 @@ metadata:
   namespace: kube-resource-advisor
 spec:
   configuration:
-    destinationPath: s3://backups-87836769/postgres/kra
+    destinationPath: s3://postgres-87836769
     endpointURL: https://vhcompat.objectstorage.us-ashburn-1.oci.customer-oci.com
     s3Credentials:
       accessKeyId:

@@ -11,4 +11,4 @@ spec:
     operation: copy
   url: oci://codeberg.org/wrenix/helm-charts/forgejo-runner
   ref:
-    semver: "0.7.x"
+    tag: "0.7.6"

@@ -38,7 +38,11 @@
     "infrastructure/base/infra-stage3/cilium/release.yaml",
     "infrastructure/base/infra-stage3/cilium/repository.yaml",
     "infrastructure/base/infra-stage3/external-dns/release.yaml",
-    "infrastructure/base/infra-stage3/external-dns/repository.yaml"
+    "infrastructure/base/infra-stage3/external-dns/repository.yaml",
+    "apps/base/thanos/repository.yaml",
+    "apps/base/forgejo-runner/repository.yaml",
+    "apps/base/kps/repository.yaml",
+    "infrastructure/base/infra-stage1/kps-crds/repository.yaml"
   ],
   "flux": {
     "managerFilePatterns": [
@@ -49,7 +53,9 @@
       "infrastructure/base/infra-stage3/traefik/{release,repository}.yaml",
       "apps/base/external-secrets/{release,repository}.yaml",
       "infrastructure/base/infra-stage1/{cert-manager,longhorn}/{release,repository}.yaml",
-      "infrastructure/base/infra-stage3/{cilium,external-dns}/{release,repository}.yaml"
+      "infrastructure/base/infra-stage3/{cilium,external-dns}/{release,repository}.yaml",
+      "apps/base/{thanos,forgejo-runner,kps}/repository.yaml",
+      "infrastructure/base/infra-stage1/kps-crds/repository.yaml"
     ]
   },
   "kubernetes": {

@@ -49,6 +49,16 @@ spec:
             - port: "8443"
               protocol: TCP
 
+    # KRA web OIDC discovery, JWKS and token exchange.
+    - fromEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: kube-resource-advisor
+            k8s:app.kubernetes.io/name: kra-web
+      toPorts:
+        - ports:
+            - port: "8443"
+              protocol: TCP
+
     # Prometheus scraping (traefik ServiceMonitor)
     - fromEndpoints:
         - matchLabels:

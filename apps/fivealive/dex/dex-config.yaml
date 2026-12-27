@@ -16,6 +16,10 @@ spec:
         key: cnpg
         property: dex
       secretKey: postgres_talos_dex
+    - remoteRef:
+        key: kube-resource-advisor/web/dex
+        property: client_secret
+      secretKey: kra_client_secret
   target:
     name: dex-config
     template:
@@ -67,6 +71,11 @@ spec:
             public: true
             redirectURIs:
             - https://komodo.gangsterkitties.com/auth/oidc/callback
+          - id: kube-resource-advisor
+            name: Kube Resource Advisor
+            secret: {{ .kra_client_secret | toJson }}
+            redirectURIs:
+            - https://kra.gangsterkitties.com/auth/callback
           connectors:
           - type: ldap
             name: OpenLDAP

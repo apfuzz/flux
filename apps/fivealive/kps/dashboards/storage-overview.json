@@ -173,7 +173,7 @@
         "w": 4,
         "h": 4
       },
-      "description": "",
+      "description": "Current eligible bytes as a percentage of the configured OCI allowance.",
       "datasource": {
         "type": "prometheus",
         "uid": "${DS}"
@@ -185,7 +185,7 @@
             "type": "prometheus",
             "uid": "${DS}"
           },
-          "expr": "object_storage:oci_usage_percent",
+          "expr": "100 * object_storage:aggregate_quota_utilization_ratio{namespace=\"monitoring\", provider=\"oci\"}",
           "instant": true,
           "range": false,
           "legendFormat": ""
@@ -214,7 +214,8 @@
                 "value": 90
               }
             ]
-          }
+          },
+          "noValue": "Unavailable"
         },
         "overrides": []
       },
@@ -223,7 +224,7 @@
         "graphMode": "none",
         "reduceOptions": {
           "calcs": [
-            "lastNotNull"
+            "last"
           ],
           "values": false,
           "fields": ""
@@ -240,7 +241,7 @@
         "w": 4,
         "h": 4
       },
-      "description": "",
+      "description": "Remaining configured allowance. Unavailable while required byte inputs are ineligible.",
       "datasource": {
         "type": "prometheus",
         "uid": "${DS}"
@@ -252,7 +253,7 @@
             "type": "prometheus",
             "uid": "${DS}"
           },
-          "expr": "scalar(max(object_storage_quota_bytes{provider=\"oci\"})) - sum(object_storage_bucket_size_bytes{provider=\"oci\"})",
+          "expr": "object_storage:aggregate_quota_remaining_bytes{namespace=\"monitoring\", provider=\"oci\"}",
           "instant": true,
           "range": false,
           "legendFormat": ""
@@ -273,7 +274,8 @@
                 "value": null
               }
             ]
-          }
+          },
+          "noValue": "Unavailable"
         },
         "overrides": []
       },
@@ -282,7 +284,7 @@
         "graphMode": "none",
         "reduceOptions": {
           "calcs": [
-            "lastNotNull"
+            "last"
           ],
           "values": false,
           "fields": ""
@@ -291,7 +293,7 @@
     },
     {
       "id": 6,
-      "title": "Thanos bucket",
+      "title": "S3 storage used",
       "type": "stat",
       "gridPos": {
         "x": 16,
@@ -299,7 +301,7 @@
         "w": 4,
         "h": 4
       },
-      "description": "",
+      "description": "Current eligible bytes across configured S3 buckets and classes.",
       "datasource": {
         "type": "prometheus",
         "uid": "${DS}"
@@ -311,7 +313,7 @@
             "type": "prometheus",
             "uid": "${DS}"
           },
-          "expr": "sum(object_storage_bucket_size_bytes{provider=\"aws\"})",
+          "expr": "object_storage:aggregate_size_bytes{namespace=\"monitoring\", provider=\"aws\"}",
           "instant": true,
           "range": false,
           "legendFormat": ""
@@ -332,7 +334,8 @@
                 "value": null
               }
             ]
-          }
+          },
+          "noValue": "Unavailable"
         },
         "overrides": []
       },
@@ -341,7 +344,7 @@
         "graphMode": "none",
         "reduceOptions": {
           "calcs": [
-            "lastNotNull"
+            "last"
           ],
           "values": false,
           "fields": ""
@@ -358,7 +361,7 @@
         "w": 4,
         "h": 4
       },
-      "description": "Current size at configured storage rates. Excludes requests and transfer. Cost Explorer is disabled.",
+      "description": "Projected monthly storage cost at the configured class rates.",
       "datasource": {
         "type": "prometheus",
         "uid": "${DS}"
@@ -370,7 +373,7 @@
             "type": "prometheus",
             "uid": "${DS}"
           },
-          "expr": "sum(object_storage_estimated_monthly_storage_cost_usd{provider=\"aws\"})",
+          "expr": "object_storage:aggregate_estimated_monthly_storage_cost_usd{namespace=\"monitoring\", provider=\"aws\"}",
           "instant": true,
           "range": false,
           "legendFormat": ""
@@ -391,7 +394,8 @@
                 "value": null
               }
             ]
-          }
+          },
+          "noValue": "Unavailable"
         },
         "overrides": []
       },
@@ -400,7 +404,7 @@
         "graphMode": "none",
         "reduceOptions": {
           "calcs": [
-            "lastNotNull"
+            "last"
           ],
           "values": false,
           "fields": ""
@@ -409,7 +413,7 @@
     },
     {
       "id": 8,
-      "title": "OCI  /  Shared 20 GB allowance",
+      "title": "OCI  /  Configured buckets and allowance",
       "type": "row",
       "gridPos": {
         "x": 0,
@@ -422,7 +426,7 @@
     },
     {
       "id": 9,
-      "title": "Space by bucket",
+      "title": "OCI usage and configured allowance",
       "type": "timeseries",
       "gridPos": {
         "x": 0,
@@ -430,7 +434,7 @@
         "w": 12,
         "h": 9
       },
-      "description": "",
+      "description": "Usage requires eligible bytes. The configured allowance is available from a successful authoritative scrape with a cold cache. Each line represents one ConfigMap revision. Gaps indicate unavailable eligible data.",
       "datasource": {
         "type": "prometheus",
         "uid": "${DS}"
@@ -442,10 +446,21 @@
             "type": "prometheus",
             "uid": "${DS}"
           },
-          "expr": "sum by(bucket) (object_storage_bucket_size_bytes{provider=\"oci\"})",
+          "expr": "object_storage:authoritative_sample{namespace=\"monitoring\", exporter_metric=\"aggregate_size_bytes\", provider=\"oci\"}\nand on (namespace, provider, region, collector, config_revision) (object_storage:authoritative_sample{namespace=\"monitoring\", exporter_metric=\"aggregate_eligible\", provider=\"oci\", metric=\"size_bytes\"} == 1)",
           "instant": false,
           "range": true,
-          "legendFormat": "{{bucket}}"
+          "legendFormat": "Usage · {{config_revision}}"
+        },
+        {
+          "refId": "B",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${DS}"
+          },
+          "expr": "object_storage:authoritative_sample{namespace=\"monitoring\", exporter_metric=\"aggregate_quota_bytes\", provider=\"oci\"}",
+          "instant": false,
+          "range": true,
+          "legendFormat": "Allowance · {{config_revision}}"
         }
       ],
       "fieldConfig": {
@@ -462,7 +477,7 @@
             "showPoints": "never",
             "spanNulls": false,
             "stacking": {
-              "mode": "normal",
+              "mode": "none",
               "group": "A"
             }
           }
@@ -474,10 +489,7 @@
           "displayMode": "table",
           "placement": "bottom",
           "showLegend": true,
-          "calcs": [
-            "lastNotNull",
-            "max"
-          ]
+          "calcs": []
         },
         "tooltip": {
           "mode": "multi",
@@ -487,7 +499,7 @@
     },
     {
       "id": 10,
-      "title": "Object count",
+      "title": "OCI objects",
       "type": "timeseries",
       "gridPos": {
         "x": 12,
@@ -495,7 +507,7 @@
         "w": 12,
         "h": 9
       },
-      "description": "",
+      "description": "Each line represents one ConfigMap revision. Gaps indicate unavailable eligible data.",
       "datasource": {
         "type": "prometheus",
         "uid": "${DS}"
@@ -507,10 +519,10 @@
             "type": "prometheus",
             "uid": "${DS}"
           },
-          "expr": "sum by(bucket) (object_storage_bucket_objects{provider=\"oci\"})",
+          "expr": "object_storage:authoritative_sample{namespace=\"monitoring\", exporter_metric=\"aggregate_objects\", provider=\"oci\"}\nand on (namespace, provider, region, collector, config_revision) (object_storage:authoritative_sample{namespace=\"monitoring\", exporter_metric=\"aggregate_eligible\", provider=\"oci\", metric=\"objects\"} == 1)",
           "instant": false,
           "range": true,
-          "legendFormat": "{{bucket}}"
+          "legendFormat": "{{config_revision}}"
         }
       ],
       "fieldConfig": {
@@ -539,10 +551,7 @@
           "displayMode": "table",
           "placement": "bottom",
           "showLegend": true,
-          "calcs": [
-            "lastNotNull",
-            "max"
-          ]
+          "calcs": []
         },
         "tooltip": {
           "mode": "multi",
@@ -552,7 +561,7 @@
     },
     {
       "id": 11,
-      "title": "Allowance used",
+      "title": "OCI allowance utilization",
       "type": "timeseries",
       "gridPos": {
         "x": 0,
@@ -560,7 +569,7 @@
         "w": 12,
         "h": 9
       },
-      "description": "Warning at 80%, critical at 90%. Configured buckets only.",
+      "description": "Each line represents one ConfigMap revision. Gaps indicate unavailable eligible data.",
       "datasource": {
         "type": "prometheus",
         "uid": "${DS}"
@@ -572,10 +581,10 @@
             "type": "prometheus",
             "uid": "${DS}"
           },
-          "expr": "object_storage:oci_usage_percent",
+          "expr": "100 * (\n  object_storage:authoritative_sample{namespace=\"monitoring\", exporter_metric=\"aggregate_quota_utilization_ratio\", provider=\"oci\"}\n  and on (namespace, provider, region, collector, config_revision) (object_storage:authoritative_sample{namespace=\"monitoring\", exporter_metric=\"aggregate_eligible\", provider=\"oci\", metric=\"size_bytes\"} == 1)\n)",
           "instant": false,
           "range": true,
-          "legendFormat": "OCI"
+          "legendFormat": "{{config_revision}}"
         }
       ],
       "fieldConfig": {
@@ -604,10 +613,7 @@
           "displayMode": "table",
           "placement": "bottom",
           "showLegend": true,
-          "calcs": [
-            "lastNotNull",
-            "max"
-          ]
+          "calcs": []
         },
         "tooltip": {
           "mode": "multi",
@@ -617,15 +623,15 @@
     },
     {
       "id": 12,
-      "title": "Net growth over 24 hours",
-      "type": "timeseries",
+      "title": "OCI bucket coverage",
+      "type": "table",
       "gridPos": {
         "x": 12,
         "y": 15,
         "w": 12,
         "h": 9
       },
-      "description": "Requires one day of exporter history.",
+      "description": "Every configured bucket has a byte and object row while authoritative inventory is available. Accepted means complete coverage for that kind on the latest attempt.",
       "datasource": {
         "type": "prometheus",
         "uid": "${DS}"
@@ -637,52 +643,106 @@
             "type": "prometheus",
             "uid": "${DS}"
           },
-          "expr": "sum by(bucket) (object_storage_bucket_size_bytes{provider=\"oci\"}) - sum by(bucket) (object_storage_bucket_size_bytes{provider=\"oci\"} offset 1d)",
-          "instant": false,
-          "range": true,
-          "legendFormat": "{{bucket}}"
+          "expr": "(4 + 0 * ((object_storage:bucket_measurement_covered{namespace=\"monitoring\", provider=\"oci\"} == 1)\n  and on (namespace, provider, region, collector, bucket, metric) (max by (namespace, provider, region, collector, bucket, metric) (object_storage:cached_source_stale{namespace=\"monitoring\", provider=\"oci\"}) == 1)))\nor on (namespace, provider, region, collector, bucket, metric) (3 + 0 * (object_storage:bucket_measurement_covered{namespace=\"monitoring\", provider=\"oci\"} == 1))\nor on (namespace, provider, region, collector, bucket, metric) (2 + 0 * ((object_storage:bucket_measurement_observed{namespace=\"monitoring\", provider=\"oci\"} == 1)\n  and on (namespace, provider, region, collector, bucket, metric) (object_storage:bucket_measurement_covered{namespace=\"monitoring\", provider=\"oci\"} == 0)))\nor on (namespace, provider, region, collector, bucket, metric) (1 + 0 * (object_storage:bucket_measurement_observed{namespace=\"monitoring\", provider=\"oci\"} == 0))\nor on (namespace, provider, region, collector, bucket, metric) (0 * label_replace(object_storage:bucket_configured{namespace=\"monitoring\", provider=\"oci\"}, \"metric\", \"size_bytes\", \"bucket\", \".+\"))\nor on (namespace, provider, region, collector, bucket, metric) (0 * label_replace(object_storage:bucket_configured{namespace=\"monitoring\", provider=\"oci\"}, \"metric\", \"objects\", \"bucket\", \".+\"))",
+          "instant": true,
+          "range": false,
+          "legendFormat": "",
+          "format": "table"
         }
       ],
       "fieldConfig": {
         "defaults": {
-          "unit": "decbytes",
-          "decimals": 2,
-          "color": {
-            "mode": "palette-classic"
-          },
-          "custom": {
-            "drawStyle": "line",
-            "lineWidth": 2,
-            "fillOpacity": 6,
-            "showPoints": "never",
-            "spanNulls": false,
-            "stacking": {
-              "mode": "none",
-              "group": "A"
-            }
-          }
+          "noValue": "Unavailable"
         },
-        "overrides": []
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byType",
+              "options": "number"
+            },
+            "properties": [
+              {
+                "id": "mappings",
+                "value": [
+                  {
+                    "type": "value",
+                    "options": {
+                      "0": {
+                        "text": "Coverage unavailable",
+                        "color": "gray",
+                        "index": 0
+                      },
+                      "1": {
+                        "text": "Never observed",
+                        "color": "orange",
+                        "index": 1
+                      },
+                      "2": {
+                        "text": "Missing / incomplete · observed before",
+                        "color": "orange",
+                        "index": 2
+                      },
+                      "3": {
+                        "text": "Accepted",
+                        "color": "green",
+                        "index": 3
+                      },
+                      "4": {
+                        "text": "Accepted · stale cache",
+                        "color": "orange",
+                        "index": 4
+                      }
+                    }
+                  }
+                ]
+              },
+              {
+                "id": "custom",
+                "value": {
+                  "cellOptions": {
+                    "type": "color-text"
+                  }
+                }
+              }
+            ]
+          }
+        ]
       },
       "options": {
-        "legend": {
-          "displayMode": "table",
-          "placement": "bottom",
-          "showLegend": true,
-          "calcs": [
-            "lastNotNull",
-            "max"
-          ]
-        },
-        "tooltip": {
-          "mode": "multi",
-          "sort": "desc"
+        "showHeader": true,
+        "cellHeight": "sm"
+      },
+      "transformations": [
+        {
+          "id": "organize",
+          "options": {
+            "excludeByName": {
+              "Time": true,
+              "__name__": true,
+              "namespace": true,
+              "collector": true
+            },
+            "indexByName": {
+              "bucket": 0,
+              "metric": 1,
+              "Value": 2,
+              "region": 3,
+              "provider": 4
+            },
+            "renameByName": {
+              "bucket": "Bucket",
+              "metric": "Measurement",
+              "Value": "Latest coverage",
+              "region": "Region",
+              "provider": "Provider"
+            }
+          }
         }
-      }
+      ]
     },
     {
       "id": 13,
-      "title": "AWS  /  Thanos in us-east-1",
+      "title": "AWS  /  Configured S3 buckets",
       "type": "row",
       "gridPos": {
         "x": 0,
@@ -695,7 +755,7 @@
     },
     {
       "id": 14,
-      "title": "S3 Standard storage",
+      "title": "S3 storage used",
       "type": "timeseries",
       "gridPos": {
         "x": 0,
@@ -703,7 +763,7 @@
         "w": 12,
         "h": 9
       },
-      "description": "",
+      "description": "Each line represents one ConfigMap revision. Gaps indicate unavailable eligible data.",
       "datasource": {
         "type": "prometheus",
         "uid": "${DS}"
@@ -715,10 +775,10 @@
             "type": "prometheus",
             "uid": "${DS}"
           },
-          "expr": "object_storage_bucket_size_bytes{provider=\"aws\"}",
+          "expr": "object_storage:authoritative_sample{namespace=\"monitoring\", exporter_metric=\"aggregate_size_bytes\", provider=\"aws\"}\nand on (namespace, provider, region, collector, config_revision) (object_storage:authoritative_sample{namespace=\"monitoring\", exporter_metric=\"aggregate_eligible\", provider=\"aws\", metric=\"size_bytes\"} == 1)",
           "instant": false,
           "range": true,
-          "legendFormat": "{{bucket}}"
+          "legendFormat": "{{config_revision}}"
         }
       ],
       "fieldConfig": {
@@ -747,10 +807,7 @@
           "displayMode": "table",
           "placement": "bottom",
           "showLegend": true,
-          "calcs": [
-            "lastNotNull",
-            "max"
-          ]
+          "calcs": []
         },
         "tooltip": {
           "mode": "multi",
@@ -760,7 +817,7 @@
     },
     {
       "id": 15,
-      "title": "Estimated monthly storage cost",
+      "title": "Projected monthly S3 cost",
       "type": "timeseries",
       "gridPos": {
         "x": 12,
@@ -768,7 +825,7 @@
         "w": 12,
         "h": 9
       },
-      "description": "Monthly run rate at current size. Excludes requests and data transfer.",
+      "description": "Based on eligible bytes and configured storage class rates. Each line represents one ConfigMap revision. Gaps indicate unavailable eligible data.",
       "datasource": {
         "type": "prometheus",
         "uid": "${DS}"
@@ -780,10 +837,10 @@
             "type": "prometheus",
             "uid": "${DS}"
           },
-          "expr": "object_storage_estimated_monthly_storage_cost_usd{provider=\"aws\"}",
+          "expr": "object_storage:authoritative_sample{namespace=\"monitoring\", exporter_metric=\"aggregate_estimated_monthly_storage_cost_usd\", provider=\"aws\"}\nand on (namespace, provider, region, collector, config_revision) (object_storage:authoritative_sample{namespace=\"monitoring\", exporter_metric=\"aggregate_eligible\", provider=\"aws\", metric=\"size_bytes\"} == 1)\nand on (namespace, provider, region, collector, config_revision) (object_storage:authoritative_sample{namespace=\"monitoring\", exporter_metric=\"aggregate_cost_eligible\", provider=\"aws\"} == 1)",
           "instant": false,
           "range": true,
-          "legendFormat": "{{bucket}}"
+          "legendFormat": "{{config_revision}}"
         }
       ],
       "fieldConfig": {
@@ -812,10 +869,7 @@
           "displayMode": "table",
           "placement": "bottom",
           "showLegend": true,
-          "calcs": [
-            "lastNotNull",
-            "max"
-          ]
+          "calcs": []
         },
         "tooltip": {
           "mode": "multi",
@@ -825,15 +879,15 @@
     },
     {
       "id": 16,
-      "title": "Net growth over 7 days",
-      "type": "timeseries",
+      "title": "AWS bucket coverage",
+      "type": "table",
       "gridPos": {
         "x": 0,
         "y": 34,
         "w": 12,
         "h": 9
       },
-      "description": "Requires seven days of exporter history.",
+      "description": "Every configured bucket has a byte and object row while authoritative inventory is available. Accepted means complete coverage for that kind on the latest attempt.",
       "datasource": {
         "type": "prometheus",
         "uid": "${DS}"
@@ -845,52 +899,106 @@
             "type": "prometheus",
             "uid": "${DS}"
           },
-          "expr": "sum(object_storage_bucket_size_bytes{provider=\"aws\"}) - sum(object_storage_bucket_size_bytes{provider=\"aws\"} offset 7d)",
-          "instant": false,
-          "range": true,
-          "legendFormat": "7-day change"
+          "expr": "(4 + 0 * ((object_storage:bucket_measurement_covered{namespace=\"monitoring\", provider=\"aws\"} == 1)\n  and on (namespace, provider, region, collector, bucket, metric) (max by (namespace, provider, region, collector, bucket, metric) (object_storage:cached_source_stale{namespace=\"monitoring\", provider=\"aws\"}) == 1)))\nor on (namespace, provider, region, collector, bucket, metric) (3 + 0 * (object_storage:bucket_measurement_covered{namespace=\"monitoring\", provider=\"aws\"} == 1))\nor on (namespace, provider, region, collector, bucket, metric) (2 + 0 * ((object_storage:bucket_measurement_observed{namespace=\"monitoring\", provider=\"aws\"} == 1)\n  and on (namespace, provider, region, collector, bucket, metric) (object_storage:bucket_measurement_covered{namespace=\"monitoring\", provider=\"aws\"} == 0)))\nor on (namespace, provider, region, collector, bucket, metric) (1 + 0 * (object_storage:bucket_measurement_observed{namespace=\"monitoring\", provider=\"aws\"} == 0))\nor on (namespace, provider, region, collector, bucket, metric) (0 * label_replace(object_storage:bucket_configured{namespace=\"monitoring\", provider=\"aws\"}, \"metric\", \"size_bytes\", \"bucket\", \".+\"))\nor on (namespace, provider, region, collector, bucket, metric) (0 * label_replace(object_storage:bucket_configured{namespace=\"monitoring\", provider=\"aws\"}, \"metric\", \"objects\", \"bucket\", \".+\"))",
+          "instant": true,
+          "range": false,
+          "legendFormat": "",
+          "format": "table"
         }
       ],
       "fieldConfig": {
         "defaults": {
-          "unit": "bytes",
-          "decimals": 2,
-          "color": {
-            "mode": "palette-classic"
-          },
-          "custom": {
-            "drawStyle": "line",
-            "lineWidth": 2,
-            "fillOpacity": 6,
-            "showPoints": "never",
-            "spanNulls": false,
-            "stacking": {
-              "mode": "none",
-              "group": "A"
-            }
-          }
+          "noValue": "Unavailable"
         },
-        "overrides": []
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byType",
+              "options": "number"
+            },
+            "properties": [
+              {
+                "id": "mappings",
+                "value": [
+                  {
+                    "type": "value",
+                    "options": {
+                      "0": {
+                        "text": "Coverage unavailable",
+                        "color": "gray",
+                        "index": 0
+                      },
+                      "1": {
+                        "text": "Never observed",
+                        "color": "orange",
+                        "index": 1
+                      },
+                      "2": {
+                        "text": "Missing / incomplete · observed before",
+                        "color": "orange",
+                        "index": 2
+                      },
+                      "3": {
+                        "text": "Accepted",
+                        "color": "green",
+                        "index": 3
+                      },
+                      "4": {
+                        "text": "Accepted · stale cache",
+                        "color": "orange",
+                        "index": 4
+                      }
+                    }
+                  }
+                ]
+              },
+              {
+                "id": "custom",
+                "value": {
+                  "cellOptions": {
+                    "type": "color-text"
+                  }
+                }
+              }
+            ]
+          }
+        ]
       },
       "options": {
-        "legend": {
-          "displayMode": "table",
-          "placement": "bottom",
-          "showLegend": true,
-          "calcs": [
-            "lastNotNull",
-            "max"
-          ]
-        },
-        "tooltip": {
-          "mode": "multi",
-          "sort": "desc"
+        "showHeader": true,
+        "cellHeight": "sm"
+      },
+      "transformations": [
+        {
+          "id": "organize",
+          "options": {
+            "excludeByName": {
+              "Time": true,
+              "__name__": true,
+              "namespace": true,
+              "collector": true
+            },
+            "indexByName": {
+              "bucket": 0,
+              "metric": 1,
+              "Value": 2,
+              "region": 3,
+              "provider": 4
+            },
+            "renameByName": {
+              "bucket": "Bucket",
+              "metric": "Measurement",
+              "Value": "Latest coverage",
+              "region": "Region",
+              "provider": "Provider"
+            }
+          }
         }
-      }
+      ]
     },
     {
       "id": 17,
-      "title": "Objects across all classes",
+      "title": "S3 objects across all classes",
       "type": "timeseries",
       "gridPos": {
         "x": 12,
@@ -898,7 +1006,7 @@
         "w": 12,
         "h": 9
       },
-      "description": "",
+      "description": "Each line represents one ConfigMap revision. Gaps indicate unavailable eligible data.",
       "datasource": {
         "type": "prometheus",
         "uid": "${DS}"
@@ -910,10 +1018,10 @@
             "type": "prometheus",
             "uid": "${DS}"
           },
-          "expr": "object_storage_bucket_objects{provider=\"aws\"}",
+          "expr": "object_storage:authoritative_sample{namespace=\"monitoring\", exporter_metric=\"aggregate_objects\", provider=\"aws\"}\nand on (namespace, provider, region, collector, config_revision) (object_storage:authoritative_sample{namespace=\"monitoring\", exporter_metric=\"aggregate_eligible\", provider=\"aws\", metric=\"objects\"} == 1)",
           "instant": false,
           "range": true,
-          "legendFormat": "{{bucket}}"
+          "legendFormat": "{{config_revision}}"
         }
       ],
       "fieldConfig": {
@@ -942,10 +1050,7 @@
           "displayMode": "table",
           "placement": "bottom",
           "showLegend": true,
-          "calcs": [
-            "lastNotNull",
-            "max"
-          ]
+          "calcs": []
         },
         "tooltip": {
           "mode": "multi",
@@ -2177,15 +2282,15 @@
     },
     {
       "id": 40,
-      "title": "Last attempt · 1 = success",
-      "type": "timeseries",
+      "title": "Authority and collection",
+      "type": "stat",
       "gridPos": {
         "x": 0,
         "y": 128,
         "w": 12,
         "h": 9
       },
-      "description": "",
+      "description": "The authority state comes from revision selection and scrape health. Collection status is the latest attempt for each provider.",
       "datasource": {
         "type": "prometheus",
         "uid": "${DS}"
@@ -2197,60 +2302,171 @@
             "type": "prometheus",
             "uid": "${DS}"
           },
-          "expr": "object_storage_collection_success",
-          "instant": false,
-          "range": true,
-          "legendFormat": "{{collector}}"
+          "expr": "(vector(2) and on () object_storage:authoritative_scrape{namespace=\"monitoring\"})\nor (vector(1) and on () object_storage:authoritative_pod{namespace=\"monitoring\"})\nor vector(0)",
+          "instant": true,
+          "range": false,
+          "legendFormat": "Selected target"
+        },
+        {
+          "refId": "B",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${DS}"
+          },
+          "expr": "(0 + 0 * object_storage:collection_outcome{namespace=\"monitoring\", outcome=\"pending\"})\nor (1 + 0 * object_storage:collection_outcome{namespace=\"monitoring\", outcome=\"complete\"})\nor (2 + 0 * object_storage:collection_outcome{namespace=\"monitoring\", outcome=\"partial\"})\nor (3 + 0 * object_storage:collection_outcome{namespace=\"monitoring\", outcome=\"empty\"})\nor (4 + 0 * object_storage:collection_outcome{namespace=\"monitoring\", outcome=\"failed\"})",
+          "instant": true,
+          "range": false,
+          "legendFormat": "{{provider}} · latest attempt"
+        },
+        {
+          "refId": "C",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${DS}"
+          },
+          "expr": "object_storage:provider_failed{namespace=\"monitoring\"}\nor on (namespace, provider, region, collector) (0 * max without (outcome) (object_storage:collection_outcome{namespace=\"monitoring\"}))",
+          "instant": true,
+          "range": false,
+          "legendFormat": "{{provider}} · provider failure"
         }
       ],
       "fieldConfig": {
         "defaults": {
-          "unit": "short",
-          "decimals": 0,
-          "color": {
-            "mode": "palette-classic"
-          },
-          "custom": {
-            "drawStyle": "line",
-            "lineWidth": 2,
-            "fillOpacity": 6,
-            "showPoints": "never",
-            "spanNulls": false,
-            "stacking": {
-              "mode": "none",
-              "group": "A"
-            }
-          }
+          "noValue": "Unavailable",
+          "unit": "none"
         },
-        "overrides": []
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byRegexp",
+              "options": "/^Selected target$/"
+            },
+            "properties": [
+              {
+                "id": "mappings",
+                "value": [
+                  {
+                    "type": "value",
+                    "options": {
+                      "0": {
+                        "text": "No authoritative target",
+                        "color": "orange",
+                        "index": 0
+                      },
+                      "1": {
+                        "text": "No fresh scrape",
+                        "color": "orange",
+                        "index": 1
+                      },
+                      "2": {
+                        "text": "Scrape available",
+                        "color": "green",
+                        "index": 2
+                      }
+                    }
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byRegexp",
+              "options": "/latest attempt$/"
+            },
+            "properties": [
+              {
+                "id": "mappings",
+                "value": [
+                  {
+                    "type": "value",
+                    "options": {
+                      "0": {
+                        "text": "Pending",
+                        "color": "gray",
+                        "index": 0
+                      },
+                      "1": {
+                        "text": "Complete",
+                        "color": "green",
+                        "index": 1
+                      },
+                      "2": {
+                        "text": "Partial",
+                        "color": "orange",
+                        "index": 2
+                      },
+                      "3": {
+                        "text": "Empty",
+                        "color": "orange",
+                        "index": 3
+                      },
+                      "4": {
+                        "text": "Failed",
+                        "color": "red",
+                        "index": 4
+                      }
+                    }
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byRegexp",
+              "options": "/provider failure$/"
+            },
+            "properties": [
+              {
+                "id": "mappings",
+                "value": [
+                  {
+                    "type": "value",
+                    "options": {
+                      "0": {
+                        "text": "Clear",
+                        "color": "green",
+                        "index": 0
+                      },
+                      "1": {
+                        "text": "Failed",
+                        "color": "red",
+                        "index": 1
+                      }
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        ]
       },
       "options": {
-        "legend": {
-          "displayMode": "table",
-          "placement": "bottom",
-          "showLegend": true,
+        "graphMode": "none",
+        "colorMode": "value",
+        "textMode": "value_and_name",
+        "orientation": "auto",
+        "reduceOptions": {
           "calcs": [
-            "lastNotNull",
-            "max"
-          ]
-        },
-        "tooltip": {
-          "mode": "multi",
-          "sort": "desc"
+            "last"
+          ],
+          "values": false,
+          "fields": ""
         }
       }
     },
     {
       "id": 41,
-      "title": "Oldest reported sample age",
-      "type": "timeseries",
+      "title": "Aggregate eligibility and freshness",
+      "type": "stat",
       "gridPos": {
         "x": 12,
         "y": 128,
         "w": 12,
         "h": 9
       },
-      "description": "",
+      "description": "Freshness describes available inputs. Eligibility additionally requires complete, consistent inputs. Last complete is the exporter’s last accepted complete collection.",
       "datasource": {
         "type": "prometheus",
         "uid": "${DS}"
@@ -2262,48 +2478,263 @@
             "type": "prometheus",
             "uid": "${DS}"
           },
-          "expr": "max by(bucket) (time() - object_storage_source_timestamp_seconds)",
-          "instant": false,
-          "range": true,
-          "legendFormat": "{{bucket}}"
+          "expr": "object_storage:aggregate_eligible{namespace=\"monitoring\"}",
+          "instant": true,
+          "range": false,
+          "legendFormat": "{{provider}} · {{metric}} · eligibility"
+        },
+        {
+          "refId": "B",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${DS}"
+          },
+          "expr": "object_storage:aggregate_fresh{namespace=\"monitoring\"}",
+          "instant": true,
+          "range": false,
+          "legendFormat": "{{provider}} · {{metric}} · freshness"
+        },
+        {
+          "refId": "C",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${DS}"
+          },
+          "expr": "1000 * object_storage:last_success_timestamp_seconds{namespace=\"monitoring\"}",
+          "instant": true,
+          "range": false,
+          "legendFormat": "{{provider}} · last complete"
+        },
+        {
+          "refId": "D",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${DS}"
+          },
+          "expr": "time() - object_storage:aggregate_oldest_source_timestamp_seconds{namespace=\"monitoring\", metric=\"size_bytes\"}",
+          "instant": true,
+          "range": false,
+          "legendFormat": "{{provider}} · oldest byte sample age"
         }
       ],
       "fieldConfig": {
         "defaults": {
-          "unit": "s",
-          "decimals": 2,
-          "color": {
-            "mode": "palette-classic"
-          },
-          "custom": {
-            "drawStyle": "line",
-            "lineWidth": 2,
-            "fillOpacity": 6,
-            "showPoints": "never",
-            "spanNulls": false,
-            "stacking": {
-              "mode": "none",
-              "group": "A"
-            }
-          }
+          "noValue": "Unavailable",
+          "unit": "none"
         },
-        "overrides": []
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byRegexp",
+              "options": "/eligibility$/"
+            },
+            "properties": [
+              {
+                "id": "mappings",
+                "value": [
+                  {
+                    "type": "value",
+                    "options": {
+                      "0": {
+                        "text": "Ineligible",
+                        "color": "orange",
+                        "index": 0
+                      },
+                      "1": {
+                        "text": "Eligible",
+                        "color": "green",
+                        "index": 1
+                      }
+                    }
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byRegexp",
+              "options": "/freshness$/"
+            },
+            "properties": [
+              {
+                "id": "mappings",
+                "value": [
+                  {
+                    "type": "value",
+                    "options": {
+                      "0": {
+                        "text": "Stale / no cache",
+                        "color": "orange",
+                        "index": 0
+                      },
+                      "1": {
+                        "text": "Fresh",
+                        "color": "green",
+                        "index": 1
+                      }
+                    }
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byRegexp",
+              "options": "/last complete$/"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "dateTimeAsIso"
+              },
+              {
+                "id": "mappings",
+                "value": [
+                  {
+                    "type": "value",
+                    "options": {
+                      "0": {
+                        "text": "Never",
+                        "color": "gray",
+                        "index": 0
+                      }
+                    }
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byRegexp",
+              "options": "/sample age$/"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "s"
+              }
+            ]
+          }
+        ]
       },
       "options": {
-        "legend": {
-          "displayMode": "table",
-          "placement": "bottom",
-          "showLegend": true,
+        "graphMode": "none",
+        "colorMode": "value",
+        "textMode": "value_and_name",
+        "orientation": "auto",
+        "reduceOptions": {
           "calcs": [
-            "lastNotNull",
-            "max"
-          ]
-        },
-        "tooltip": {
-          "mode": "multi",
-          "sort": "desc"
+            "last"
+          ],
+          "values": false,
+          "fields": ""
         }
       }
+    },
+    {
+      "id": 42,
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${DS}"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 137,
+        "w": 24,
+        "h": 9
+      },
+      "title": "Bucket stream status and source time",
+      "description": "Shows known streams by OCI tier or AWS storage type. A missing or stale stream can retain its last provider timestamp. For streams without cached data, source time is unavailable. Configured buckets without discovered streams are listed in the coverage tables.",
+      "type": "table",
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${DS}"
+          },
+          "expr": "(\n  (1000 * object_storage:cached_source_timestamp_seconds{namespace=\"monitoring\"})\n  * on (namespace, provider, region, collector, bucket, tier, metric) group_left(status)\n    object_storage:measurement_status{namespace=\"monitoring\"}\n  * on (namespace, provider, region, collector, bucket, tier, metric) group_left(freshness)\n    group by (namespace, provider, region, collector, bucket, tier, metric, freshness) (\n      label_replace((object_storage:cached_source_stale{namespace=\"monitoring\"} == 0), \"freshness\", \"Fresh\", \"metric\", \".+\")\n      or label_replace((object_storage:cached_source_stale{namespace=\"monitoring\"} == 1), \"freshness\", \"Stale\", \"metric\", \".+\")\n    )\n)\nor on (namespace, provider, region, collector, bucket, tier, metric) (\n  NaN * label_replace(object_storage:measurement_status{namespace=\"monitoring\"}, \"freshness\", \"No cache\", \"metric\", \".+\")\n)",
+          "instant": true,
+          "range": false,
+          "legendFormat": "",
+          "format": "table"
+        }
+      ],
+      "options": {
+        "showHeader": true,
+        "cellHeight": "sm"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "noValue": "Unavailable"
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byType",
+              "options": "number"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "dateTimeAsIso"
+              },
+              {
+                "id": "mappings",
+                "value": [
+                  {
+                    "type": "special",
+                    "options": {
+                      "match": "null+nan",
+                      "result": {
+                        "text": "Unavailable",
+                        "color": "gray",
+                        "index": 0
+                      }
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "transformations": [
+        {
+          "id": "organize",
+          "options": {
+            "excludeByName": {
+              "Time": true,
+              "__name__": true,
+              "namespace": true,
+              "collector": true
+            },
+            "indexByName": {
+              "provider": 0,
+              "region": 1,
+              "bucket": 2,
+              "tier": 3,
+              "metric": 4,
+              "status": 5,
+              "freshness": 6,
+              "Value": 7
+            },
+            "renameByName": {
+              "provider": "Provider",
+              "region": "Region",
+              "bucket": "Bucket",
+              "tier": "Tier / storage type",
+              "metric": "Measurement",
+              "status": "Latest stream status",
+              "freshness": "Cached freshness",
+              "Value": "Provider source time"
+            }
+          }
+        }
+      ]
     }
   ]
 }

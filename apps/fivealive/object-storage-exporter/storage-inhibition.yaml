@@ -1,0 +1,24 @@
+apiVersion: monitoring.coreos.com/v1alpha1
+kind: AlertmanagerConfig
+metadata:
+  name: object-storage-exporter
+spec:
+  inhibitRules:
+    - sourceMatch:
+        - name: alertname
+          matchType: "="
+          value: ObjectStorageCollectionFailed
+      targetMatch:
+        - name: alertname
+          matchType: "="
+          value: ObjectStorageBucketMeasurementMissing
+      equal: [namespace, provider, region, collector]
+    - sourceMatch:
+        - name: alertname
+          matchType: "=~"
+          value: ObjectStorageSourceStale|ObjectStorageBucketMeasurementMissing
+      targetMatch:
+        - name: alertname
+          matchType: "="
+          value: ObjectStorageAggregateUnavailable
+      equal: [namespace, provider, region, collector, metric]

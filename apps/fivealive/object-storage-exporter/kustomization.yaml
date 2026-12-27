@@ -8,4 +8,21 @@ resources:
   - network-policy.yaml
 configMapGenerator:
   - name: object-storage-exporter
-    files: [config.yaml]
+    files:
+      - config.yaml
+configurations:
+  - config-name-reference.yaml
+replacements:
+  - source:
+      kind: Deployment
+      name: object-storage-exporter
+      fieldPath: spec.template.spec.containers.[name=exporter].image
+    targets:
+      - select:
+          kind: Deployment
+          name: object-storage-exporter
+        fieldPaths:
+          - metadata.annotations.[monitoring.gangsterkitties.com/exporter-image]
+          - spec.template.metadata.annotations.[monitoring.gangsterkitties.com/exporter-image]
+        options:
+          create: true

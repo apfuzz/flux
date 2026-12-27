@@ -9,6 +9,10 @@ spec:
     defaultRules:
       rules:
         kubeApiserverBurnrate: false
+    kube-state-metrics:
+      metricAnnotationsAllowList:
+        - 'deployments=[monitoring.gangsterkitties.com/exporter-config,monitoring.gangsterkitties.com/exporter-image]'
+        - 'pods=[monitoring.gangsterkitties.com/exporter-config,monitoring.gangsterkitties.com/exporter-image]'
     alertmanager:
       templateFiles:
         cluster.tmpl: |-

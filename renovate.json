@@ -42,7 +42,8 @@
     "apps/base/thanos/repository.yaml",
     "apps/base/forgejo-runner/repository.yaml",
     "apps/base/kps/repository.yaml",
-    "infrastructure/base/infra-stage1/kps-crds/repository.yaml"
+    "infrastructure/base/infra-stage1/kps-crds/repository.yaml",
+    "apps/base/flux/repository.yaml"
   ],
   "flux": {
     "managerFilePatterns": [
@@ -55,7 +56,8 @@
       "infrastructure/base/infra-stage1/{cert-manager,longhorn}/{release,repository}.yaml",
       "infrastructure/base/infra-stage3/{cilium,external-dns}/{release,repository}.yaml",
       "apps/base/{thanos,forgejo-runner,kps}/repository.yaml",
-      "infrastructure/base/infra-stage1/kps-crds/repository.yaml"
+      "infrastructure/base/infra-stage1/kps-crds/repository.yaml",
+      "apps/base/flux/repository.yaml"
     ]
   },
   "kubernetes": {

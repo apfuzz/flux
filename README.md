@@ -70,12 +70,13 @@ It's a chicken/egg problem when building the cluster for the first time since th
 
 ### Deploy Flux Operator
 
-A specific version can be installed by using `--version` but the latest available is generally preferred.
+A specific version can be installed by using `--version`; pin it to the version selected in `apps/base/flux/repository.yaml` so a fresh bootstrap matches the clusters.
 
 ```bash
 helm install flux-operator oci://ghcr.io/controlplaneio-fluxcd/charts/flux-operator \
   --namespace flux-system \
   --create-namespace \
+  --version 0.65.0 \
   --wait
 ```
 
@@ -100,7 +101,7 @@ metadata:
   namespace: flux-system
 spec:
   distribution:
-    version: "2.9.x"
+    version: "2.10.x"
     registry: "ghcr.io/fluxcd"
     artifact: "oci://ghcr.io/controlplaneio-fluxcd/flux-operator-manifests"
   components:

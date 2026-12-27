@@ -3,6 +3,18 @@
   "extends": ["config:recommended"],
   "enabledManagers": ["flux", "kubernetes", "kustomize"],
   "includePaths": [
+    "apps/base/atlantis/release.yaml",
+    "apps/base/atlantis/repository.yaml",
+    "apps/base/fluent-bit/release.yaml",
+    "apps/base/fluent-bit/repository.yaml",
+    "apps/base/dex/release.yaml",
+    "apps/base/dex/repository.yaml",
+    "apps/base/headlamp/release.yaml",
+    "apps/base/headlamp/repository.yaml",
+    "apps/base/reflector/release.yaml",
+    "apps/base/reflector/repository.yaml",
+    "apps/base/reloader/release.yaml",
+    "apps/base/reloader/repository.yaml",
     "apps/base/loki/release.yaml",
     "apps/base/loki/repository.yaml",
     "apps/base/openbao/release.yaml",
@@ -20,6 +32,7 @@
   ],
   "flux": {
     "managerFilePatterns": [
+      "apps/base/{atlantis,fluent-bit,dex,headlamp,reflector,reloader}/{release,repository}.yaml",
       "apps/base/{loki,openbao,roundcube}/{release,repository}.yaml",
       "infrastructure/base/infra-stage1/cloudnative-pg/{release,repository}.yaml",
       "infrastructure/base/infra-stage1/plugin-barman-cloud/release.yaml",

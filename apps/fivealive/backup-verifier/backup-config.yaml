@@ -140,6 +140,30 @@ data:
           exclude:
             - Stats.gz
 
+      # --- Mailserver -------------------------------------------------------
+      # config/, data/ and certs/ from the UGREEN docker project. logs/ and the
+      # rebuildable state/ are not archived.
+      - name: mailserver-nfs
+        backend: nfs
+        path: /backups/mailserver
+        pattern: "mailserver-backup-*.tar.gz"
+        timestamp_format: "mailserver-backup-%Y-%m-%d.tar.gz"
+        timestamp_precision: date
+        freshness_policy: calendar_day
+        timezone: America/New_York
+        min_size: 10KiB
+
+      - name: mailserver-oci
+        backend: s3
+        bucket: backups-87836769
+        prefix: "shakenbake/mailserver/"
+        pattern: "mailserver-backup-*.tar.gz"
+        timestamp_format: "mailserver-backup-%Y-%m-%d.tar.gz"
+        timestamp_precision: date
+        freshness_policy: calendar_day
+        timezone: America/New_York
+        min_size: 10KiB
+
       # --- Omada ------------------------------------------------------------
       # The scheduled autobackup name embeds the controller version, the
       # retention window and an epoch suffix, all of which vary between

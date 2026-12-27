@@ -1,0 +1,24 @@
+{
+  "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  "extends": ["config:recommended"],
+  "enabledManagers": ["flux", "kubernetes"],
+  "includePaths": [
+    "apps/base/roundcube/release.yaml",
+    "apps/base/roundcube/repository.yaml",
+    "apps/fivealive/openbao/backup-job.yaml",
+    "apps/fivealive/talos-etcd/backup-job.yaml"
+  ],
+  "flux": {
+    "managerFilePatterns": ["apps/base/roundcube/{release,repository}.yaml"]
+  },
+  "kubernetes": {
+    "managerFilePatterns": ["apps/fivealive/{openbao,talos-etcd}/backup-job.yaml"]
+  },
+  "packageRules": [
+    {
+      "matchManagers": ["kubernetes"],
+      "matchDatasources": ["kubernetes-api"],
+      "enabled": false
+    }
+  ]
+}

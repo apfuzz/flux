@@ -1,15 +1,30 @@
 {
   "$schema": "https://docs.renovatebot.com/renovate-schema.json",
   "extends": ["config:recommended"],
-  "enabledManagers": ["flux", "kubernetes"],
+  "enabledManagers": ["flux", "kubernetes", "kustomize"],
   "includePaths": [
+    "apps/base/loki/release.yaml",
+    "apps/base/loki/repository.yaml",
+    "apps/base/openbao/release.yaml",
+    "apps/base/openbao/repository.yaml",
     "apps/base/roundcube/release.yaml",
     "apps/base/roundcube/repository.yaml",
     "apps/fivealive/openbao/backup-job.yaml",
-    "apps/fivealive/talos-etcd/backup-job.yaml"
+    "apps/fivealive/talos-etcd/backup-job.yaml",
+    "infrastructure/base/infra-stage1/cloudnative-pg/release.yaml",
+    "infrastructure/base/infra-stage1/cloudnative-pg/repository.yaml",
+    "infrastructure/base/infra-stage1/local-path-provisioner/kustomization.yaml",
+    "infrastructure/base/infra-stage1/plugin-barman-cloud/release.yaml",
+    "infrastructure/base/infra-stage3/traefik/release.yaml",
+    "infrastructure/base/infra-stage3/traefik/repository.yaml"
   ],
   "flux": {
-    "managerFilePatterns": ["apps/base/roundcube/{release,repository}.yaml"]
+    "managerFilePatterns": [
+      "apps/base/{loki,openbao,roundcube}/{release,repository}.yaml",
+      "infrastructure/base/infra-stage1/cloudnative-pg/{release,repository}.yaml",
+      "infrastructure/base/infra-stage1/plugin-barman-cloud/release.yaml",
+      "infrastructure/base/infra-stage3/traefik/{release,repository}.yaml"
+    ]
   },
   "kubernetes": {
     "managerFilePatterns": ["apps/fivealive/{openbao,talos-etcd}/backup-job.yaml"]

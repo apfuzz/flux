@@ -1,0 +1,563 @@
+rule_files:
+- rules.yaml
+evaluation_interval: 1m
+tests:
+- name: Image and config rollouts select the intended pod before data is ready
+  interval: 1m
+  input_series:
+  - series: kube_replicaset_owner{namespace="monitoring",replicaset="object-storage-exporter-rs",owner_kind="Deployment",owner_name="object-storage-exporter",owner_is_controller="true"}
+    values: 1+0x3000
+  - series: kube_deployment_annotations{namespace="monitoring",deployment="object-storage-exporter",annotation_monitoring_gangsterkitties_com_exporter_config="cfg-a",annotation_monitoring_gangsterkitties_com_exporter_image="img-old"}
+    values: 1+0x4 stale
+  - series: kube_deployment_annotations{namespace="monitoring",deployment="object-storage-exporter",annotation_monitoring_gangsterkitties_com_exporter_config="cfg-a",annotation_monitoring_gangsterkitties_com_exporter_image="img-new"}
+    values: _x5 1+0x5 stale
+  - series: kube_deployment_annotations{namespace="monitoring",deployment="object-storage-exporter",annotation_monitoring_gangsterkitties_com_exporter_config="cfg-b",annotation_monitoring_gangsterkitties_com_exporter_image="img-new"}
+    values: _x11 1+0x20
+  - series: kube_pod_annotations{namespace="monitoring",pod="object-storage-exporter-old",uid="uid-old",annotation_monitoring_gangsterkitties_com_exporter_config="cfg-a",annotation_monitoring_gangsterkitties_com_exporter_image="img-old"}
+    values: 1+0x18 stale
+  - series: kube_pod_created{namespace="monitoring",pod="object-storage-exporter-old",uid="uid-old"}
+    values: 1+0x18 stale
+  - series: kube_pod_owner{namespace="monitoring",pod="object-storage-exporter-old",uid="uid-old",owner_kind="ReplicaSet",owner_name="object-storage-exporter-rs",owner_is_controller="true"}
+    values: 1+0x18 stale
+  - series: kube_pod_annotations{namespace="monitoring",pod="object-storage-exporter-image",uid="uid-image",annotation_monitoring_gangsterkitties_com_exporter_config="cfg-a",annotation_monitoring_gangsterkitties_com_exporter_image="img-new"}
+    values: _x6 1+0x13 stale
+  - series: kube_pod_created{namespace="monitoring",pod="object-storage-exporter-image",uid="uid-image"}
+    values: _x6 360+0x13 stale
+  - series: kube_pod_owner{namespace="monitoring",pod="object-storage-exporter-image",uid="uid-image",owner_kind="ReplicaSet",owner_name="object-storage-exporter-rs",owner_is_controller="true"}
+    values: _x6 1+0x13 stale
+  - series: kube_pod_annotations{namespace="monitoring",pod="object-storage-exporter-config",uid="uid-config",annotation_monitoring_gangsterkitties_com_exporter_config="cfg-b",annotation_monitoring_gangsterkitties_com_exporter_image="img-new"}
+    values: _x12 1+0x20
+  - series: kube_pod_created{namespace="monitoring",pod="object-storage-exporter-config",uid="uid-config"}
+    values: _x12 720+0x20
+  - series: kube_pod_owner{namespace="monitoring",pod="object-storage-exporter-config",uid="uid-config",owner_kind="ReplicaSet",owner_name="object-storage-exporter-rs",owner_is_controller="true"}
+    values: _x12 1+0x20
+  - series: up{namespace="monitoring",job="object-storage-exporter",service="object-storage-exporter",endpoint="metrics",pod="object-storage-exporter-old",exporter_pod_uid="uid-old",instance="old:9108"}
+    values: 1+0x18 stale
+  - series: up{namespace="monitoring",job="object-storage-exporter",service="object-storage-exporter",endpoint="metrics",pod="object-storage-exporter-image",exporter_pod_uid="uid-image",instance="image:9108"}
+    values: _x6 1+0x13 stale
+  - series: up{namespace="monitoring",job="object-storage-exporter",service="object-storage-exporter",endpoint="metrics",pod="object-storage-exporter-config",exporter_pod_uid="uid-config",instance="config:9108"}
+    values: _x12 1+0x4 0 1+0x3 stale
+  - series: object_storage_aggregate_size_bytes{namespace="monitoring",job="object-storage-exporter",service="object-storage-exporter",endpoint="metrics",pod="object-storage-exporter-old",exporter_pod_uid="uid-old",instance="old:9108",provider="oci",region="us-ashburn-1",collector="monitoring"}
+    values: 100+0x18 stale
+  - series: object_storage_aggregate_eligible{namespace="monitoring",job="object-storage-exporter",service="object-storage-exporter",endpoint="metrics",pod="object-storage-exporter-old",exporter_pod_uid="uid-old",instance="old:9108",provider="oci",region="us-ashburn-1",collector="monitoring",metric="size_bytes"}
+    values: 1+0x18 stale
+  - series: object_storage_bucket_configured{namespace="monitoring",job="object-storage-exporter",service="object-storage-exporter",endpoint="metrics",pod="object-storage-exporter-old",exporter_pod_uid="uid-old",instance="old:9108",provider="oci",region="us-ashburn-1",collector="monitoring",bucket="old-bucket"}
+    values: 1+0x18 stale
+  - series: object_storage_aggregate_eligible{namespace="monitoring",job="object-storage-exporter",service="object-storage-exporter",endpoint="metrics",pod="object-storage-exporter-image",exporter_pod_uid="uid-image",instance="image:9108",provider="oci",region="us-ashburn-1",collector="monitoring",metric="size_bytes"}
+    values: _x6 0 0 1+0x11 stale
+  - series: object_storage_aggregate_size_bytes{namespace="monitoring",job="object-storage-exporter",service="object-storage-exporter",endpoint="metrics",pod="object-storage-exporter-image",exporter_pod_uid="uid-image",instance="image:9108",provider="oci",region="us-ashburn-1",collector="monitoring"}
+    values: _x8 25+0x11 stale
+  - series: object_storage_bucket_configured{namespace="monitoring",job="object-storage-exporter",service="object-storage-exporter",endpoint="metrics",pod="object-storage-exporter-image",exporter_pod_uid="uid-image",instance="image:9108",provider="oci",region="us-ashburn-1",collector="monitoring",bucket="old-bucket"}
+    values: _x6 1+0x13 stale
+  - series: object_storage_bucket_configured{namespace="monitoring",job="object-storage-exporter",service="object-storage-exporter",endpoint="metrics",pod="object-storage-exporter-config",exporter_pod_uid="uid-config",instance="config:9108",provider="oci",region="us-ashburn-1",collector="monitoring",bucket="new-bucket"}
+    values: _x12 1+0x20
+  - series: object_storage_bucket_measurement_observed{namespace="monitoring",job="object-storage-exporter",service="object-storage-exporter",endpoint="metrics",pod="object-storage-exporter-config",exporter_pod_uid="uid-config",instance="config:9108",provider="oci",region="us-ashburn-1",collector="monitoring",bucket="new-bucket",metric="size_bytes"}
+    values: _x12 0 0 1+0x18
+  - series: object_storage_aggregate_eligible{namespace="monitoring",job="object-storage-exporter",service="object-storage-exporter",endpoint="metrics",pod="object-storage-exporter-config",exporter_pod_uid="uid-config",instance="config:9108",provider="oci",region="us-ashburn-1",collector="monitoring",metric="size_bytes"}
+    values: _x12 0 0 1+0x18
+  - series: object_storage_aggregate_eligible{namespace="monitoring",job="object-storage-exporter",service="object-storage-exporter",endpoint="metrics",pod="object-storage-exporter-config",exporter_pod_uid="uid-config",instance="config:9108",provider="oci",region="us-ashburn-1",collector="monitoring",metric="objects"}
+    values: _x12 0+0x20
+  - series: object_storage_aggregate_size_bytes{namespace="monitoring",job="object-storage-exporter",service="object-storage-exporter",endpoint="metrics",pod="object-storage-exporter-config",exporter_pod_uid="uid-config",instance="config:9108",provider="oci",region="us-ashburn-1",collector="monitoring"}
+    values: _x13 99 10+0x3 0+0x12
+  - series: object_storage_aggregate_objects{namespace="monitoring",job="object-storage-exporter",service="object-storage-exporter",endpoint="metrics",pod="object-storage-exporter-config",exporter_pod_uid="uid-config",instance="config:9108",provider="oci",region="us-ashburn-1",collector="monitoring"}
+    values: _x12 999+0x20
+  - series: object_storage_aggregate_quota_utilization_ratio{namespace="monitoring",job="object-storage-exporter",service="object-storage-exporter",endpoint="metrics",pod="object-storage-exporter-config",exporter_pod_uid="uid-config",instance="config:9108",provider="oci",region="us-ashburn-1",collector="monitoring"}
+    values: _x14 0.8+0x3 0+0x12
+  promql_expr_test:
+  - expr: object_storage:aggregate_size_bytes{namespace="monitoring",provider="oci",region="us-ashburn-1",collector="monitoring"}
+    eval_time: 3m
+    exp_samples:
+    - labels: object_storage:aggregate_size_bytes{namespace="monitoring",provider="oci",region="us-ashburn-1",collector="monitoring"}
+      value: 100
+  - expr: object_storage:aggregate_size_bytes{namespace="monitoring",provider="oci",region="us-ashburn-1",collector="monitoring"}
+    eval_time: 5m
+    exp_samples: []
+  - expr: object_storage:aggregate_size_bytes{namespace="monitoring",provider="oci",region="us-ashburn-1",collector="monitoring"}
+    eval_time: 6m
+    exp_samples: []
+  - expr: object_storage:aggregate_size_bytes{namespace="monitoring",provider="oci",region="us-ashburn-1",collector="monitoring"}
+    eval_time: 8m
+    exp_samples:
+    - labels: object_storage:aggregate_size_bytes{namespace="monitoring",provider="oci",region="us-ashburn-1",collector="monitoring"}
+      value: 25
+  - expr: object_storage:aggregate_size_bytes{namespace="monitoring",provider="oci",region="us-ashburn-1",collector="monitoring"}
+    eval_time: 11m
+    exp_samples: []
+  - expr: object_storage:aggregate_size_bytes{namespace="monitoring",provider="oci",region="us-ashburn-1",collector="monitoring"}
+    eval_time: 12m
+    exp_samples: []
+  - expr: object_storage:bucket_configured{namespace="monitoring",provider="oci",region="us-ashburn-1",collector="monitoring",bucket="new-bucket"}
+    eval_time: 12m
+    exp_samples:
+    - labels: object_storage:bucket_configured{namespace="monitoring",provider="oci",region="us-ashburn-1",collector="monitoring",bucket="new-bucket"}
+      value: 1
+  - expr: object_storage:bucket_configured{namespace="monitoring",provider="oci",region="us-ashburn-1",collector="monitoring",bucket="old-bucket"}
+    eval_time: 12m
+    exp_samples: []
+  - expr: object_storage:bucket_measurement_observed{namespace="monitoring",provider="oci",region="us-ashburn-1",collector="monitoring",bucket="new-bucket",metric="size_bytes"}
+    eval_time: 12m
+    exp_samples:
+    - labels: object_storage:bucket_measurement_observed{namespace="monitoring",provider="oci",region="us-ashburn-1",collector="monitoring",bucket="new-bucket",metric="size_bytes"}
+      value: 0
+  - expr: object_storage:aggregate_size_bytes{namespace="monitoring",provider="oci",region="us-ashburn-1",collector="monitoring"}
+    eval_time: 13m
+    exp_samples: []
+  - expr: object_storage:aggregate_size_bytes{namespace="monitoring",provider="oci",region="us-ashburn-1",collector="monitoring"}
+    eval_time: 15m
+    exp_samples:
+    - labels: object_storage:aggregate_size_bytes{namespace="monitoring",provider="oci",region="us-ashburn-1",collector="monitoring"}
+      value: 10
+  - expr: object_storage:aggregate_objects{namespace="monitoring",provider="oci",region="us-ashburn-1",collector="monitoring"}
+    eval_time: 15m
+    exp_samples: []
+  - expr: object_storage:oci_usage_percent{namespace="monitoring",provider="oci",region="us-ashburn-1",collector="monitoring"}
+    eval_time: 15m
+    exp_samples:
+    - labels: object_storage:oci_usage_percent{namespace="monitoring",provider="oci",region="us-ashburn-1",collector="monitoring"}
+      value: 80
+  - expr: object_storage:aggregate_size_bytes{namespace="monitoring",provider="oci",region="us-ashburn-1",collector="monitoring"}
+    eval_time: 17m
+    exp_samples: []
+  - expr: object_storage:bucket_configured{namespace="monitoring",provider="oci",region="us-ashburn-1",collector="monitoring",bucket="new-bucket"}
+    eval_time: 17m
+    exp_samples: []
+  - expr: object_storage:aggregate_size_bytes{namespace="monitoring",provider="oci",region="us-ashburn-1",collector="monitoring"}
+    eval_time: 18m
+    exp_samples:
+    - labels: object_storage:aggregate_size_bytes{namespace="monitoring",provider="oci",region="us-ashburn-1",collector="monitoring"}
+      value: 0
+  - expr: object_storage:aggregate_size_bytes{namespace="monitoring",provider="oci",region="us-ashburn-1",collector="monitoring"}
+    eval_time: 20m
+    exp_samples:
+    - labels: object_storage:aggregate_size_bytes{namespace="monitoring",provider="oci",region="us-ashburn-1",collector="monitoring"}
+      value: 0
+  - expr: object_storage:aggregate_size_bytes{namespace="monitoring",provider="oci",region="us-ashburn-1",collector="monitoring"}
+    eval_time: 25m
+    exp_samples: []
+- name: Same revision overlap chooses the newest pod and fails closed on ambiguity or duplicate scrapes
+  interval: 1m
+  input_series:
+  - series: kube_replicaset_owner{namespace="monitoring",replicaset="object-storage-exporter-rs",owner_kind="Deployment",owner_name="object-storage-exporter",owner_is_controller="true"}
+    values: 1+0x3000
+  - series: kube_deployment_annotations{namespace="monitoring",deployment="object-storage-exporter",annotation_monitoring_gangsterkitties_com_exporter_config="cfg",annotation_monitoring_gangsterkitties_com_exporter_image="img"}
+    values: 1+0x30
+  - series: kube_pod_annotations{namespace="monitoring",pod="object-storage-exporter-old",uid="uid-old",annotation_monitoring_gangsterkitties_com_exporter_config="cfg",annotation_monitoring_gangsterkitties_com_exporter_image="img"}
+    values: 1+0x30
+  - series: kube_pod_created{namespace="monitoring",pod="object-storage-exporter-old",uid="uid-old"}
+    values: 1+0x30
+  - series: kube_pod_owner{namespace="monitoring",pod="object-storage-exporter-old",uid="uid-old",owner_kind="ReplicaSet",owner_name="object-storage-exporter-rs",owner_is_controller="true"}
+    values: 1+0x30
+  - series: kube_pod_annotations{namespace="monitoring",pod="object-storage-exporter-replacement",uid="uid-replacement",annotation_monitoring_gangsterkitties_com_exporter_config="cfg",annotation_monitoring_gangsterkitties_com_exporter_image="img"}
+    values: _x2 1+0x28
+  - series: kube_pod_created{namespace="monitoring",pod="object-storage-exporter-replacement",uid="uid-replacement"}
+    values: _x2 120+0x28
+  - series: kube_pod_owner{namespace="monitoring",pod="object-storage-exporter-replacement",uid="uid-replacement",owner_kind="ReplicaSet",owner_name="object-storage-exporter-rs",owner_is_controller="true"}
+    values: _x2 1+0x28
+  - series: kube_pod_annotations{namespace="monitoring",pod="object-storage-exporter-tie",uid="uid-tie",annotation_monitoring_gangsterkitties_com_exporter_config="cfg",annotation_monitoring_gangsterkitties_com_exporter_image="img"}
+    values: _x5 1 1 stale
+  - series: kube_pod_created{namespace="monitoring",pod="object-storage-exporter-tie",uid="uid-tie"}
+    values: _x5 120 120 stale
+  - series: kube_pod_owner{namespace="monitoring",pod="object-storage-exporter-tie",uid="uid-tie",owner_kind="ReplicaSet",owner_name="object-storage-exporter-rs",owner_is_controller="true"}
+    values: _x5 1 1 stale
+  - series: up{namespace="monitoring",job="object-storage-exporter",service="object-storage-exporter",endpoint="metrics",pod="object-storage-exporter-old",exporter_pod_uid="uid-old",instance="old:9108"}
+    values: 1+0x30
+  - series: up{namespace="monitoring",job="object-storage-exporter",service="object-storage-exporter",endpoint="metrics",pod="object-storage-exporter-replacement",exporter_pod_uid="uid-replacement",instance="replacement:9108"}
+    values: _x2 1 0 1+0x5 _x3 1+0x16
+  - series: up{namespace="monitoring",job="object-storage-exporter",service="object-storage-exporter",endpoint="metrics",pod="object-storage-exporter-replacement",exporter_pod_uid="uid-replacement",instance="duplicate:9108"}
+    values: _x8 1 stale
+  - series: object_storage_aggregate_eligible{namespace="monitoring",job="object-storage-exporter",service="object-storage-exporter",endpoint="metrics",pod="object-storage-exporter-old",exporter_pod_uid="uid-old",instance="old:9108",provider="oci",region="us-ashburn-1",collector="monitoring",metric="size_bytes"}
+    values: 1+0x30
+  - series: object_storage_aggregate_size_bytes{namespace="monitoring",job="object-storage-exporter",service="object-storage-exporter",endpoint="metrics",pod="object-storage-exporter-old",exporter_pod_uid="uid-old",instance="old:9108",provider="oci",region="us-ashburn-1",collector="monitoring"}
+    values: 999+0x30
+  - series: object_storage_aggregate_eligible{namespace="monitoring",job="object-storage-exporter",service="object-storage-exporter",endpoint="metrics",pod="object-storage-exporter-replacement",exporter_pod_uid="uid-replacement",instance="replacement:9108",provider="oci",region="us-ashburn-1",collector="monitoring",metric="size_bytes"}
+    values: _x2 1+0x28
+  - series: object_storage_aggregate_size_bytes{namespace="monitoring",job="object-storage-exporter",service="object-storage-exporter",endpoint="metrics",pod="object-storage-exporter-replacement",exporter_pod_uid="uid-replacement",instance="replacement:9108",provider="oci",region="us-ashburn-1",collector="monitoring"}
+    values: _x2 8+0x28
+  promql_expr_test:
+  - expr: object_storage:aggregate_size_bytes{namespace="monitoring",provider="oci",region="us-ashburn-1",collector="monitoring"}
+    eval_time: 1m
+    exp_samples:
+    - labels: object_storage:aggregate_size_bytes{namespace="monitoring",provider="oci",region="us-ashburn-1",collector="monitoring"}
+      value: 999
+  - expr: object_storage:aggregate_size_bytes{namespace="monitoring",provider="oci",region="us-ashburn-1",collector="monitoring"}
+    eval_time: 2m
+    exp_samples:
+    - labels: object_storage:aggregate_size_bytes{namespace="monitoring",provider="oci",region="us-ashburn-1",collector="monitoring"}
+      value: 8
+  - expr: object_storage:aggregate_size_bytes{namespace="monitoring",provider="oci",region="us-ashburn-1",collector="monitoring"}
+    eval_time: 3m
+    exp_samples: []
+  - expr: object_storage:aggregate_size_bytes{namespace="monitoring",provider="oci",region="us-ashburn-1",collector="monitoring"}
+    eval_time: 4m
+    exp_samples:
+    - labels: object_storage:aggregate_size_bytes{namespace="monitoring",provider="oci",region="us-ashburn-1",collector="monitoring"}
+      value: 8
+  - expr: object_storage:aggregate_size_bytes{namespace="monitoring",provider="oci",region="us-ashburn-1",collector="monitoring"}
+    eval_time: 5m
+    exp_samples: []
+  - expr: object_storage:aggregate_size_bytes{namespace="monitoring",provider="oci",region="us-ashburn-1",collector="monitoring"}
+    eval_time: 7m
+    exp_samples:
+    - labels: object_storage:aggregate_size_bytes{namespace="monitoring",provider="oci",region="us-ashburn-1",collector="monitoring"}
+      value: 8
+  - expr: object_storage:aggregate_size_bytes{namespace="monitoring",provider="oci",region="us-ashburn-1",collector="monitoring"}
+    eval_time: 8m
+    exp_samples: []
+  - expr: object_storage:aggregate_size_bytes{namespace="monitoring",provider="oci",region="us-ashburn-1",collector="monitoring"}
+    eval_time: 9m
+    exp_samples:
+    - labels: object_storage:aggregate_size_bytes{namespace="monitoring",provider="oci",region="us-ashburn-1",collector="monitoring"}
+      value: 8
+  - expr: object_storage:aggregate_size_bytes{namespace="monitoring",provider="oci",region="us-ashburn-1",collector="monitoring"}
+    eval_time: 11m
+    exp_samples:
+    - labels: object_storage:aggregate_size_bytes{namespace="monitoring",provider="oci",region="us-ashburn-1",collector="monitoring"}
+      value: 8
+  - expr: object_storage:aggregate_size_bytes{namespace="monitoring",provider="oci",region="us-ashburn-1",collector="monitoring"}
+    eval_time: 12m
+    exp_samples: []
+  - expr: object_storage:aggregate_size_bytes{namespace="monitoring",provider="oci",region="us-ashburn-1",collector="monitoring"}
+    eval_time: 13m
+    exp_samples:
+    - labels: object_storage:aggregate_size_bytes{namespace="monitoring",provider="oci",region="us-ashburn-1",collector="monitoring"}
+      value: 8
+- name: OCI thresholds use byte eligibility independently of object counts
+  interval: 1m
+  input_series:
+  - series: kube_replicaset_owner{namespace="monitoring",replicaset="object-storage-exporter-rs",owner_kind="Deployment",owner_name="object-storage-exporter",owner_is_controller="true"}
+    values: 1+0x3000
+  - series: kube_deployment_annotations{namespace="monitoring",deployment="object-storage-exporter",annotation_monitoring_gangsterkitties_com_exporter_config="cfg",annotation_monitoring_gangsterkitties_com_exporter_image="img"}
+    values: 1+0x65
+  - series: kube_pod_annotations{namespace="monitoring",pod="object-storage-exporter-current",uid="uid-current",annotation_monitoring_gangsterkitties_com_exporter_config="cfg",annotation_monitoring_gangsterkitties_com_exporter_image="img"}
+    values: 1+0x65
+  - series: kube_pod_created{namespace="monitoring",pod="object-storage-exporter-current",uid="uid-current"}
+    values: 1+0x65
+  - series: kube_pod_owner{namespace="monitoring",pod="object-storage-exporter-current",uid="uid-current",owner_kind="ReplicaSet",owner_name="object-storage-exporter-rs",owner_is_controller="true"}
+    values: 1+0x65
+  - series: up{namespace="monitoring",job="object-storage-exporter",service="object-storage-exporter",endpoint="metrics",pod="object-storage-exporter-current",exporter_pod_uid="uid-current",instance="current:9108"}
+    values: 1+0x65
+  - series: object_storage_aggregate_eligible{namespace="monitoring",job="object-storage-exporter",service="object-storage-exporter",endpoint="metrics",pod="object-storage-exporter-current",exporter_pod_uid="uid-current",instance="current:9108",provider="oci",region="us-ashburn-1",collector="monitoring",metric="size_bytes"}
+    values: 1+0x51 0+0x12
+  - series: object_storage_aggregate_eligible{namespace="monitoring",job="object-storage-exporter",service="object-storage-exporter",endpoint="metrics",pod="object-storage-exporter-current",exporter_pod_uid="uid-current",instance="current:9108",provider="oci",region="us-ashburn-1",collector="monitoring",metric="objects"}
+    values: 0+0x65
+  - series: object_storage_aggregate_quota_utilization_ratio{namespace="monitoring",job="object-storage-exporter",service="object-storage-exporter",endpoint="metrics",pod="object-storage-exporter-current",exporter_pod_uid="uid-current",instance="current:9108",provider="oci",region="us-ashburn-1",collector="monitoring"}
+    values: 0.79+0x4 0.8+0x18 0.9+0x9 0.79+0x17 0.95+0x13
+  alert_rule_test:
+  - eval_time: 4m
+    alertname: OCIObjectStorageUsageHigh
+    exp_alerts: []
+  - eval_time: 19m
+    alertname: OCIObjectStorageUsageHigh
+    exp_alerts: []
+  - eval_time: 20m
+    alertname: OCIObjectStorageUsageHigh
+    exp_alerts:
+    - exp_labels:
+        namespace: monitoring
+        provider: oci
+        region: us-ashburn-1
+        collector: monitoring
+        severity: warning
+      exp_annotations:
+        summary: OCI storage usage is 80.0% of the shared allowance
+  - eval_time: 24m
+    alertname: OCIObjectStorageUsageHigh
+    exp_alerts: []
+  - eval_time: 28m
+    alertname: OCIObjectStorageUsageCritical
+    exp_alerts: []
+  - eval_time: 29m
+    alertname: OCIObjectStorageUsageCritical
+    exp_alerts:
+    - exp_labels:
+        namespace: monitoring
+        provider: oci
+        region: us-ashburn-1
+        collector: monitoring
+        severity: critical
+      exp_annotations:
+        summary: OCI storage usage is 90.0% of the shared allowance
+  - eval_time: 34m
+    alertname: OCIObjectStorageUsageCritical
+    exp_alerts: []
+  - eval_time: 60m
+    alertname: OCIObjectStorageUsageCritical
+    exp_alerts: []
+- name: Provider outage preserves eligible cache, suppresses secondary alerts and resolves on recovery
+  interval: 1m
+  input_series:
+  - series: kube_replicaset_owner{namespace="monitoring",replicaset="object-storage-exporter-rs",owner_kind="Deployment",owner_name="object-storage-exporter",owner_is_controller="true"}
+    values: 1+0x3000
+  - series: kube_deployment_annotations{namespace="monitoring",deployment="object-storage-exporter",annotation_monitoring_gangsterkitties_com_exporter_config="cfg",annotation_monitoring_gangsterkitties_com_exporter_image="img"}
+    values: 1+0x80
+  - series: kube_pod_annotations{namespace="monitoring",pod="object-storage-exporter-current",uid="uid-current",annotation_monitoring_gangsterkitties_com_exporter_config="cfg",annotation_monitoring_gangsterkitties_com_exporter_image="img"}
+    values: 1+0x80
+  - series: kube_pod_created{namespace="monitoring",pod="object-storage-exporter-current",uid="uid-current"}
+    values: 1+0x80
+  - series: kube_pod_owner{namespace="monitoring",pod="object-storage-exporter-current",uid="uid-current",owner_kind="ReplicaSet",owner_name="object-storage-exporter-rs",owner_is_controller="true"}
+    values: 1+0x80
+  - series: up{namespace="monitoring",job="object-storage-exporter",service="object-storage-exporter",endpoint="metrics",pod="object-storage-exporter-current",exporter_pod_uid="uid-current",instance="current:9108"}
+    values: 1+0x80
+  - series: object_storage_collection_outcome{namespace="monitoring",job="object-storage-exporter",service="object-storage-exporter",endpoint="metrics",pod="object-storage-exporter-current",exporter_pod_uid="uid-current",instance="current:9108",provider="oci",region="us-ashburn-1",collector="monitoring",outcome="complete"}
+    values: 1+0x4 stale _x44 1+0x30
+  - series: object_storage_collection_outcome{namespace="monitoring",job="object-storage-exporter",service="object-storage-exporter",endpoint="metrics",pod="object-storage-exporter-current",exporter_pod_uid="uid-current",instance="current:9108",provider="oci",region="us-ashburn-1",collector="monitoring",outcome="failed"}
+    values: _x5 1+0x44 stale
+  - series: object_storage_aggregate_eligible{namespace="monitoring",job="object-storage-exporter",service="object-storage-exporter",endpoint="metrics",pod="object-storage-exporter-current",exporter_pod_uid="uid-current",instance="current:9108",provider="oci",region="us-ashburn-1",collector="monitoring",metric="size_bytes"}
+    values: 1+0x19 0+0x29 1+0x29
+  - series: object_storage_aggregate_size_bytes{namespace="monitoring",job="object-storage-exporter",service="object-storage-exporter",endpoint="metrics",pod="object-storage-exporter-current",exporter_pod_uid="uid-current",instance="current:9108",provider="oci",region="us-ashburn-1",collector="monitoring"}
+    values: 5+0x19 stale _x29 7+0x29
+  - series: object_storage_aggregate_quota_remaining_bytes{namespace="monitoring",job="object-storage-exporter",service="object-storage-exporter",endpoint="metrics",pod="object-storage-exporter-current",exporter_pod_uid="uid-current",instance="current:9108",provider="oci",region="us-ashburn-1",collector="monitoring"}
+    values: 95+0x19 stale _x29 93+0x29
+  - series: object_storage_aggregate_eligible{namespace="monitoring",job="object-storage-exporter",service="object-storage-exporter",endpoint="metrics",pod="object-storage-exporter-current",exporter_pod_uid="uid-current",instance="current:9108",provider="oci",region="us-ashburn-1",collector="monitoring",metric="objects"}
+    values: 1+0x54 0+0x17 1+0x7
+  - series: object_storage_cached_source_stale{namespace="monitoring",job="object-storage-exporter",service="object-storage-exporter",endpoint="metrics",pod="object-storage-exporter-current",exporter_pod_uid="uid-current",instance="current:9108",provider="oci",region="us-ashburn-1",collector="monitoring",bucket="a",tier="Standard",metric="size_bytes"}
+    values: 0+0x19 1+0x29 0+0x29
+  - series: object_storage_aggregate_eligible{namespace="monitoring",job="object-storage-exporter",service="object-storage-exporter",endpoint="metrics",pod="object-storage-exporter-current",exporter_pod_uid="uid-current",instance="current:9108",provider="aws",region="us-east-1",collector="cloudwatch",metric="size_bytes"}
+    values: 0+0x49 1+0x29
+  - series: object_storage_aggregate_eligible{namespace="monitoring",job="object-storage-exporter",service="object-storage-exporter",endpoint="metrics",pod="object-storage-exporter-current",exporter_pod_uid="uid-current",instance="current:9108",provider="aws",region="us-east-1",collector="cloudwatch",metric="objects"}
+    values: 1+0x80
+  - series: object_storage_aggregate_objects{namespace="monitoring",job="object-storage-exporter",service="object-storage-exporter",endpoint="metrics",pod="object-storage-exporter-current",exporter_pod_uid="uid-current",instance="current:9108",provider="aws",region="us-east-1",collector="cloudwatch"}
+    values: 2+0x80
+  - series: object_storage_aggregate_cost_eligible{namespace="monitoring",job="object-storage-exporter",service="object-storage-exporter",endpoint="metrics",pod="object-storage-exporter-current",exporter_pod_uid="uid-current",instance="current:9108",provider="aws",region="us-east-1",collector="cloudwatch"}
+    values: 0+0x49 1+0x29
+  - series: object_storage_aggregate_estimated_monthly_storage_cost_usd{namespace="monitoring",job="object-storage-exporter",service="object-storage-exporter",endpoint="metrics",pod="object-storage-exporter-current",exporter_pod_uid="uid-current",instance="current:9108",provider="aws",region="us-east-1",collector="cloudwatch"}
+    values: _x50 0.25+0x29
+  promql_expr_test:
+  - expr: object_storage:aggregate_size_bytes{namespace="monitoring",provider="oci",region="us-ashburn-1",collector="monitoring"}
+    eval_time: 15m
+    exp_samples:
+    - labels: object_storage:aggregate_size_bytes{namespace="monitoring",provider="oci",region="us-ashburn-1",collector="monitoring"}
+      value: 5
+  - expr: object_storage:aggregate_size_bytes{namespace="monitoring",provider="oci",region="us-ashburn-1",collector="monitoring"}
+    eval_time: 20m
+    exp_samples: []
+  - expr: object_storage:aggregate_quota_remaining_bytes{namespace="monitoring",provider="oci",region="us-ashburn-1",collector="monitoring"}
+    eval_time: 20m
+    exp_samples: []
+  - expr: object_storage:aggregate_size_bytes{namespace="monitoring",provider="oci",region="us-ashburn-1",collector="monitoring"}
+    eval_time: 50m
+    exp_samples:
+    - labels: object_storage:aggregate_size_bytes{namespace="monitoring",provider="oci",region="us-ashburn-1",collector="monitoring"}
+      value: 7
+  - expr: object_storage:aggregate_objects{namespace="monitoring",provider="aws",region="us-east-1",collector="cloudwatch"}
+    eval_time: 30m
+    exp_samples:
+    - labels: object_storage:aggregate_objects{namespace="monitoring",provider="aws",region="us-east-1",collector="cloudwatch"}
+      value: 2
+  - expr: object_storage:aggregate_estimated_monthly_storage_cost_usd{namespace="monitoring",provider="aws",region="us-east-1",collector="cloudwatch"}
+    eval_time: 30m
+    exp_samples: []
+  - expr: object_storage:aggregate_estimated_monthly_storage_cost_usd{namespace="monitoring",provider="aws",region="us-east-1",collector="cloudwatch"}
+    eval_time: 50m
+    exp_samples:
+    - labels: object_storage:aggregate_estimated_monthly_storage_cost_usd{namespace="monitoring",provider="aws",region="us-east-1",collector="cloudwatch"}
+      value: 0.25
+  alert_rule_test:
+  - eval_time: 14m
+    alertname: ObjectStorageCollectionFailed
+    exp_alerts: []
+  - eval_time: 15m
+    alertname: ObjectStorageCollectionFailed
+    exp_alerts:
+    - exp_labels:
+        namespace: monitoring
+        provider: oci
+        region: us-ashburn-1
+        collector: monitoring
+        severity: warning
+      exp_annotations:
+        summary: Object storage collection failed for monitoring
+  - eval_time: 50m
+    alertname: ObjectStorageCollectionFailed
+    exp_alerts: []
+  - eval_time: 35m
+    alertname: ObjectStorageSourceStale
+    exp_alerts: []
+  - eval_time: 72m
+    alertname: ObjectStorageAggregateUnavailable
+    exp_alerts:
+    - exp_labels:
+        namespace: monitoring
+        provider: oci
+        region: us-ashburn-1
+        collector: monitoring
+        metric: objects
+        severity: warning
+      exp_annotations:
+        summary: Object storage aggregate objects is unavailable for monitoring
+  - eval_time: 73m
+    alertname: ObjectStorageAggregateUnavailable
+    exp_alerts: []
+- name: Missing measurement grace spans pod replacement and resolves after observation
+  interval: 1m
+  input_series:
+  - series: kube_replicaset_owner{namespace="monitoring",replicaset="object-storage-exporter-rs",owner_kind="Deployment",owner_name="object-storage-exporter",owner_is_controller="true"}
+    values: 1+0x3000
+  - series: kube_deployment_annotations{namespace="monitoring",deployment="object-storage-exporter",annotation_monitoring_gangsterkitties_com_exporter_config="cfg",annotation_monitoring_gangsterkitties_com_exporter_image="img"}
+    values: 1+0x3000
+  - series: kube_pod_annotations{namespace="monitoring",pod="object-storage-exporter-old",uid="uid-old",annotation_monitoring_gangsterkitties_com_exporter_config="cfg",annotation_monitoring_gangsterkitties_com_exporter_image="img"}
+    values: 1+0x174 stale
+  - series: kube_pod_created{namespace="monitoring",pod="object-storage-exporter-old",uid="uid-old"}
+    values: 1+0x174 stale
+  - series: kube_pod_owner{namespace="monitoring",pod="object-storage-exporter-old",uid="uid-old",owner_kind="ReplicaSet",owner_name="object-storage-exporter-rs",owner_is_controller="true"}
+    values: 1+0x174 stale
+  - series: kube_pod_annotations{namespace="monitoring",pod="object-storage-exporter-new",uid="uid-new",annotation_monitoring_gangsterkitties_com_exporter_config="cfg",annotation_monitoring_gangsterkitties_com_exporter_image="img"}
+    values: _x182 1+0x2692 stale
+  - series: kube_pod_created{namespace="monitoring",pod="object-storage-exporter-new",uid="uid-new"}
+    values: _x182 10920+0x2692 stale
+  - series: kube_pod_owner{namespace="monitoring",pod="object-storage-exporter-new",uid="uid-new",owner_kind="ReplicaSet",owner_name="object-storage-exporter-rs",owner_is_controller="true"}
+    values: _x182 1+0x2692 stale
+  - series: kube_pod_annotations{namespace="monitoring",pod="object-storage-exporter-last",uid="uid-last",annotation_monitoring_gangsterkitties_com_exporter_config="cfg",annotation_monitoring_gangsterkitties_com_exporter_image="img"}
+    values: _x2882 1+0x118
+  - series: kube_pod_created{namespace="monitoring",pod="object-storage-exporter-last",uid="uid-last"}
+    values: _x2882 172920+0x118
+  - series: kube_pod_owner{namespace="monitoring",pod="object-storage-exporter-last",uid="uid-last",owner_kind="ReplicaSet",owner_name="object-storage-exporter-rs",owner_is_controller="true"}
+    values: _x2882 1+0x118
+  - series: up{namespace="monitoring",job="object-storage-exporter",service="object-storage-exporter",endpoint="metrics",pod="object-storage-exporter-old",exporter_pod_uid="uid-old",instance="old:9108"}
+    values: 1+0x174 stale
+  - series: up{namespace="monitoring",job="object-storage-exporter",service="object-storage-exporter",endpoint="metrics",pod="object-storage-exporter-new",exporter_pod_uid="uid-new",instance="new:9108"}
+    values: _x182 1+0x2692 stale
+  - series: up{namespace="monitoring",job="object-storage-exporter",service="object-storage-exporter",endpoint="metrics",pod="object-storage-exporter-last",exporter_pod_uid="uid-last",instance="last:9108"}
+    values: _x2882 1+0x118
+  - series: object_storage_bucket_measurement_observed{namespace="monitoring",job="object-storage-exporter",service="object-storage-exporter",endpoint="metrics",pod="object-storage-exporter-old",exporter_pod_uid="uid-old",instance="old:9108",provider="oci",region="us-ashburn-1",collector="monitoring",bucket="new-oci",metric="size_bytes"}
+    values: 0+0x174 stale
+  - series: object_storage_bucket_measurement_observed{namespace="monitoring",job="object-storage-exporter",service="object-storage-exporter",endpoint="metrics",pod="object-storage-exporter-new",exporter_pod_uid="uid-new",instance="new:9108",provider="oci",region="us-ashburn-1",collector="monitoring",bucket="new-oci",metric="size_bytes"}
+    values: _x182 0+0x7 1+0x2684 stale
+  - series: object_storage_bucket_measurement_observed{namespace="monitoring",job="object-storage-exporter",service="object-storage-exporter",endpoint="metrics",pod="object-storage-exporter-last",exporter_pod_uid="uid-last",instance="last:9108",provider="oci",region="us-ashburn-1",collector="monitoring",bucket="new-oci",metric="size_bytes"}
+    values: _x2882 1+0x118
+  - series: object_storage_bucket_measurement_observed{namespace="monitoring",job="object-storage-exporter",service="object-storage-exporter",endpoint="metrics",pod="object-storage-exporter-old",exporter_pod_uid="uid-old",instance="old:9108",provider="aws",region="us-east-1",collector="cloudwatch",bucket="new-aws",metric="objects"}
+    values: 0+0x174 stale
+  - series: object_storage_bucket_measurement_observed{namespace="monitoring",job="object-storage-exporter",service="object-storage-exporter",endpoint="metrics",pod="object-storage-exporter-new",exporter_pod_uid="uid-new",instance="new:9108",provider="aws",region="us-east-1",collector="cloudwatch",bucket="new-aws",metric="objects"}
+    values: _x182 0+0x2692 stale
+  - series: object_storage_bucket_measurement_observed{namespace="monitoring",job="object-storage-exporter",service="object-storage-exporter",endpoint="metrics",pod="object-storage-exporter-last",exporter_pod_uid="uid-last",instance="last:9108",provider="aws",region="us-east-1",collector="cloudwatch",bucket="new-aws",metric="objects"}
+    values: _x2882 0+0x7 1+0x110
+  alert_rule_test:
+  - eval_time: 179m
+    alertname: ObjectStorageBucketMeasurementMissing
+    exp_alerts: []
+  - eval_time: 180m
+    alertname: ObjectStorageBucketMeasurementMissing
+    exp_alerts:
+    - exp_labels:
+        namespace: monitoring
+        provider: oci
+        region: us-ashburn-1
+        collector: monitoring
+        bucket: new-oci
+        metric: size_bytes
+        severity: warning
+      exp_annotations:
+        summary: No observed size_bytes storage data for new-oci
+  - eval_time: 183m
+    alertname: ObjectStorageBucketMeasurementMissing
+    exp_alerts:
+    - exp_labels:
+        namespace: monitoring
+        provider: oci
+        region: us-ashburn-1
+        collector: monitoring
+        bucket: new-oci
+        metric: size_bytes
+        severity: warning
+      exp_annotations:
+        summary: No observed size_bytes storage data for new-oci
+  - eval_time: 190m
+    alertname: ObjectStorageBucketMeasurementMissing
+    exp_alerts: []
+  - eval_time: 2879m
+    alertname: ObjectStorageBucketMeasurementMissing
+    exp_alerts: []
+  - eval_time: 2880m
+    alertname: ObjectStorageBucketMeasurementMissing
+    exp_alerts:
+    - exp_labels:
+        namespace: monitoring
+        provider: aws
+        region: us-east-1
+        collector: cloudwatch
+        bucket: new-aws
+        metric: objects
+        severity: warning
+      exp_annotations:
+        summary: No observed objects storage data for new-aws
+  - eval_time: 2883m
+    alertname: ObjectStorageBucketMeasurementMissing
+    exp_alerts:
+    - exp_labels:
+        namespace: monitoring
+        provider: aws
+        region: us-east-1
+        collector: cloudwatch
+        bucket: new-aws
+        metric: objects
+        severity: warning
+      exp_annotations:
+        summary: No observed objects storage data for new-aws
+  - eval_time: 2890m
+    alertname: ObjectStorageBucketMeasurementMissing
+    exp_alerts: []
+- name: Missing telemetry and absent desired target are distinct
+  interval: 1m
+  input_series:
+  - series: kube_replicaset_owner{namespace="monitoring",replicaset="object-storage-exporter-rs",owner_kind="Deployment",owner_name="object-storage-exporter",owner_is_controller="true"}
+    values: 1+0x3000
+  - series: kube_deployment_annotations{namespace="monitoring",deployment="object-storage-exporter",annotation_monitoring_gangsterkitties_com_exporter_config="cfg",annotation_monitoring_gangsterkitties_com_exporter_image="img"}
+    values: 1+0x45
+  - series: kube_pod_annotations{namespace="monitoring",pod="object-storage-exporter-current",uid="uid-current",annotation_monitoring_gangsterkitties_com_exporter_config="cfg",annotation_monitoring_gangsterkitties_com_exporter_image="img"}
+    values: _x20 1+0x24
+  - series: kube_pod_created{namespace="monitoring",pod="object-storage-exporter-current",uid="uid-current"}
+    values: _x20 1200+0x24
+  - series: kube_pod_owner{namespace="monitoring",pod="object-storage-exporter-current",uid="uid-current",owner_kind="ReplicaSet",owner_name="object-storage-exporter-rs",owner_is_controller="true"}
+    values: _x20 1+0x24
+  - series: up{namespace="monitoring",job="object-storage-exporter",service="object-storage-exporter",endpoint="metrics",pod="object-storage-exporter-current",exporter_pod_uid="uid-current",instance="current:9108"}
+    values: _x20 1+0x24
+  - series: object_storage_collection_outcome{namespace="monitoring",job="object-storage-exporter",service="object-storage-exporter",endpoint="metrics",pod="object-storage-exporter-current",exporter_pod_uid="uid-current",instance="current:9108",provider="oci",region="us-ashburn-1",collector="monitoring",outcome="complete"}
+    values: _x38 1+0x6
+  - series: object_storage_aggregate_eligible{namespace="monitoring",job="object-storage-exporter",service="object-storage-exporter",endpoint="metrics",pod="object-storage-exporter-current",exporter_pod_uid="uid-current",instance="current:9108",provider="oci",region="us-ashburn-1",collector="monitoring",metric="size_bytes"}
+    values: _x38 1+0x6
+  - series: object_storage_aggregate_eligible{namespace="monitoring",job="object-storage-exporter",service="object-storage-exporter",endpoint="metrics",pod="object-storage-exporter-current",exporter_pod_uid="uid-current",instance="current:9108",provider="oci",region="us-ashburn-1",collector="monitoring",metric="objects"}
+    values: _x38 1+0x6
+  - series: object_storage_collection_outcome{namespace="monitoring",job="object-storage-exporter",service="object-storage-exporter",endpoint="metrics",pod="object-storage-exporter-current",exporter_pod_uid="uid-current",instance="current:9108",provider="aws",region="us-east-1",collector="cloudwatch",outcome="complete"}
+    values: _x38 1+0x6
+  - series: object_storage_aggregate_eligible{namespace="monitoring",job="object-storage-exporter",service="object-storage-exporter",endpoint="metrics",pod="object-storage-exporter-current",exporter_pod_uid="uid-current",instance="current:9108",provider="aws",region="us-east-1",collector="cloudwatch",metric="size_bytes"}
+    values: _x38 1+0x6
+  - series: object_storage_aggregate_eligible{namespace="monitoring",job="object-storage-exporter",service="object-storage-exporter",endpoint="metrics",pod="object-storage-exporter-current",exporter_pod_uid="uid-current",instance="current:9108",provider="aws",region="us-east-1",collector="cloudwatch",metric="objects"}
+    values: _x38 1+0x6
+  alert_rule_test:
+  - eval_time: 14m
+    alertname: ObjectStorageAuthoritativeTargetUnavailable
+    exp_alerts: []
+  - eval_time: 15m
+    alertname: ObjectStorageAuthoritativeTargetUnavailable
+    exp_alerts:
+    - exp_labels:
+        namespace: monitoring
+        severity: warning
+      exp_annotations:
+        summary: No unique object storage exporter pod matches the desired Deployment revision
+  - eval_time: 15m
+    alertname: ObjectStorageMetricsMissing
+    exp_alerts: []
+  - eval_time: 20m
+    alertname: ObjectStorageAuthoritativeTargetUnavailable
+    exp_alerts: []
+  - eval_time: 35m
+    alertname: ObjectStorageMetricsMissing
+    exp_alerts:
+    - exp_labels:
+        namespace: monitoring
+        provider: oci
+        collector: monitoring
+        severity: warning
+      exp_annotations:
+        summary: No complete telemetry contract from the authoritative monitoring target for 15 minutes
+    - exp_labels:
+        namespace: monitoring
+        provider: aws
+        collector: cloudwatch
+        severity: warning
+      exp_annotations:
+        summary: No complete telemetry contract from the authoritative cloudwatch target for 15 minutes
+  - eval_time: 38m
+    alertname: ObjectStorageMetricsMissing
+    exp_alerts: []

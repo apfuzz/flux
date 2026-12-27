@@ -5,6 +5,9 @@ resources:
   - secrets.yaml
   - deployment.yaml
   - monitoring.yaml
+  - authoritative-rules.yaml
+  - storage-inhibition.yaml
+  # Local Prometheus test fixture: tests/promtool.test.yml
   - network-policy.yaml
 configMapGenerator:
   - name: object-storage-exporter

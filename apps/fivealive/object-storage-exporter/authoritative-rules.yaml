@@ -1,0 +1,330 @@
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: object-storage-exporter
+  labels:
+    release: kps
+spec:
+  groups:
+  - name: object-storage
+    interval: 1m
+    rules:
+    - record: object_storage:deployment_revision_candidates
+      expr: |
+        group by (namespace, config_revision, exporter_image) (
+          label_replace(label_replace(
+            kube_deployment_annotations{namespace="monitoring",deployment="object-storage-exporter",annotation_monitoring_gangsterkitties_com_exporter_config!="",annotation_monitoring_gangsterkitties_com_exporter_image!=""}
+              and (time() - timestamp(kube_deployment_annotations{namespace="monitoring",deployment="object-storage-exporter",annotation_monitoring_gangsterkitties_com_exporter_config!="",annotation_monitoring_gangsterkitties_com_exporter_image!=""}) < 150),
+            "config_revision", "$1", "annotation_monitoring_gangsterkitties_com_exporter_config", "(.+)"),
+            "exporter_image", "$1", "annotation_monitoring_gangsterkitties_com_exporter_image", "(.+)")
+        )
+    - record: object_storage:desired_revision
+      expr: |
+        object_storage:deployment_revision_candidates
+          and on (namespace) (count by (namespace) (object_storage:deployment_revision_candidates) == 1)
+    - record: object_storage:desired_pod_candidates
+      expr: |
+        max by (namespace, pod, uid) (
+          kube_pod_created{namespace="monitoring",pod=~"object-storage-exporter-.+",uid!=""}
+          and (time() - timestamp(kube_pod_created{namespace="monitoring",pod=~"object-storage-exporter-.+",uid!=""}) < 150)
+        )
+        * on (namespace, pod, uid) group_left(config_revision, exporter_image) (
+          group by (namespace, pod, uid, config_revision, exporter_image) (
+            label_replace(label_replace(
+              kube_pod_annotations{namespace="monitoring",annotation_monitoring_gangsterkitties_com_exporter_config!="",annotation_monitoring_gangsterkitties_com_exporter_image!=""}
+                and (time() - timestamp(kube_pod_annotations{namespace="monitoring",annotation_monitoring_gangsterkitties_com_exporter_config!="",annotation_monitoring_gangsterkitties_com_exporter_image!=""}) < 150),
+              "config_revision", "$1", "annotation_monitoring_gangsterkitties_com_exporter_config", "(.+)"),
+              "exporter_image", "$1", "annotation_monitoring_gangsterkitties_com_exporter_image", "(.+)")
+          )
+          and on (namespace, config_revision, exporter_image) object_storage:desired_revision
+          and on (namespace, pod, uid) (
+            label_replace(kube_pod_owner{namespace="monitoring",owner_kind="ReplicaSet",owner_is_controller="true"},
+              "replicaset", "$1", "owner_name", "(.+)")
+            and on (namespace, replicaset) kube_replicaset_owner{namespace="monitoring",owner_kind="Deployment",owner_name="object-storage-exporter",owner_is_controller="true"}
+          )
+          unless on (namespace, pod, uid) (kube_pod_deletion_timestamp{namespace="monitoring"} > 0)
+          unless on (namespace, pod, uid) (kube_pod_status_phase{namespace="monitoring",phase=~"Failed|Succeeded"} == 1)
+        )
+    - record: object_storage:newest_desired_pods
+      expr: |
+        object_storage:desired_pod_candidates
+          == on (namespace) group_left max by (namespace) (object_storage:desired_pod_candidates)
+    - record: object_storage:authoritative_pod
+      expr: |
+        group by (namespace, pod, exporter_pod_uid, config_revision, exporter_image) (
+          label_replace(
+            object_storage:newest_desired_pods
+              and on (namespace) (count by (namespace) (object_storage:newest_desired_pods) == 1),
+            "exporter_pod_uid", "$1", "uid", "(.+)")
+        )
+    - record: object_storage:authoritative_scrape
+      expr: |
+        (
+          (up{namespace="monitoring",job="object-storage-exporter",service="object-storage-exporter",endpoint="metrics",exporter_pod_uid!=""} == 1)
+            and (time() - timestamp(up{namespace="monitoring",job="object-storage-exporter",service="object-storage-exporter",endpoint="metrics",exporter_pod_uid!=""}) < 150)
+            and on (namespace, pod, exporter_pod_uid) (
+              count by (namespace, pod, exporter_pod_uid) (up{namespace="monitoring",job="object-storage-exporter",service="object-storage-exporter",endpoint="metrics",exporter_pod_uid!=""}) == 1
+            )
+        )
+        * on (namespace, pod, exporter_pod_uid) group_left(config_revision)
+          object_storage:authoritative_pod
+    - record: object_storage:authoritative_sample
+      expr: |
+        max by (namespace, provider, region, collector, bucket, tier, metric, outcome, status, exporter_metric, config_revision) (
+          label_replace(
+            {__name__=~"object_storage_(bucket_configured|bucket_measurement_covered|bucket_measurement_observed|collection_outcome|collection_success|collection_incomplete|last_attempt_timestamp_seconds|last_success_timestamp_seconds|measurement_status|cached_source_timestamp_seconds|cached_source_stale|aggregate_complete|aggregate_fresh|aggregate_temporally_consistent|aggregate_identity_valid|aggregate_eligible|aggregate_expected_measurements|aggregate_available_measurements|aggregate_oldest_source_timestamp_seconds|aggregate_newest_source_timestamp_seconds|aggregate_quota_bytes|aggregate_size_bytes|aggregate_quota_utilization_ratio|aggregate_quota_remaining_bytes|aggregate_cost_eligible|aggregate_estimated_monthly_storage_cost_usd|aggregate_objects)",namespace="monitoring",job="object-storage-exporter",service="object-storage-exporter",endpoint="metrics",exporter_pod_uid!=""},
+            "exporter_metric", "$1", "__name__", "object_storage_(.+)")
+          * on (namespace, job, service, endpoint, instance, pod, exporter_pod_uid) group_left(config_revision)
+            object_storage:authoritative_scrape
+        )
+    - record: object_storage:bucket_configured
+      expr: |
+        max by (namespace, provider, region, collector, bucket, tier, metric, outcome, status) (
+          object_storage:authoritative_sample{exporter_metric="bucket_configured"}
+        )
+    - record: object_storage:bucket_measurement_covered
+      expr: |
+        max by (namespace, provider, region, collector, bucket, tier, metric, outcome, status) (
+          object_storage:authoritative_sample{exporter_metric="bucket_measurement_covered"}
+        )
+    - record: object_storage:bucket_measurement_observed
+      expr: |
+        max by (namespace, provider, region, collector, bucket, tier, metric, outcome, status) (
+          object_storage:authoritative_sample{exporter_metric="bucket_measurement_observed"}
+        )
+    - record: object_storage:collection_outcome
+      expr: |
+        max by (namespace, provider, region, collector, bucket, tier, metric, outcome, status) (
+          object_storage:authoritative_sample{exporter_metric="collection_outcome"}
+        )
+    - record: object_storage:collection_success
+      expr: |
+        max by (namespace, provider, region, collector, bucket, tier, metric, outcome, status) (
+          object_storage:authoritative_sample{exporter_metric="collection_success"}
+        )
+    - record: object_storage:collection_incomplete
+      expr: |
+        max by (namespace, provider, region, collector, bucket, tier, metric, outcome, status) (
+          object_storage:authoritative_sample{exporter_metric="collection_incomplete"}
+        )
+    - record: object_storage:last_attempt_timestamp_seconds
+      expr: |
+        max by (namespace, provider, region, collector, bucket, tier, metric, outcome, status) (
+          object_storage:authoritative_sample{exporter_metric="last_attempt_timestamp_seconds"}
+        )
+    - record: object_storage:last_success_timestamp_seconds
+      expr: |
+        max by (namespace, provider, region, collector, bucket, tier, metric, outcome, status) (
+          object_storage:authoritative_sample{exporter_metric="last_success_timestamp_seconds"}
+        )
+    - record: object_storage:measurement_status
+      expr: |
+        max by (namespace, provider, region, collector, bucket, tier, metric, outcome, status) (
+          object_storage:authoritative_sample{exporter_metric="measurement_status"}
+        )
+    - record: object_storage:cached_source_timestamp_seconds
+      expr: |
+        max by (namespace, provider, region, collector, bucket, tier, metric, outcome, status) (
+          object_storage:authoritative_sample{exporter_metric="cached_source_timestamp_seconds"}
+        )
+    - record: object_storage:cached_source_stale
+      expr: |
+        max by (namespace, provider, region, collector, bucket, tier, metric, outcome, status) (
+          object_storage:authoritative_sample{exporter_metric="cached_source_stale"}
+        )
+    - record: object_storage:aggregate_complete
+      expr: |
+        max by (namespace, provider, region, collector, bucket, tier, metric, outcome, status) (
+          object_storage:authoritative_sample{exporter_metric="aggregate_complete"}
+        )
+    - record: object_storage:aggregate_fresh
+      expr: |
+        max by (namespace, provider, region, collector, bucket, tier, metric, outcome, status) (
+          object_storage:authoritative_sample{exporter_metric="aggregate_fresh"}
+        )
+    - record: object_storage:aggregate_temporally_consistent
+      expr: |
+        max by (namespace, provider, region, collector, bucket, tier, metric, outcome, status) (
+          object_storage:authoritative_sample{exporter_metric="aggregate_temporally_consistent"}
+        )
+    - record: object_storage:aggregate_identity_valid
+      expr: |
+        max by (namespace, provider, region, collector, bucket, tier, metric, outcome, status) (
+          object_storage:authoritative_sample{exporter_metric="aggregate_identity_valid"}
+        )
+    - record: object_storage:aggregate_eligible
+      expr: |
+        max by (namespace, provider, region, collector, bucket, tier, metric, outcome, status) (
+          object_storage:authoritative_sample{exporter_metric="aggregate_eligible"}
+        )
+    - record: object_storage:aggregate_expected_measurements
+      expr: |
+        max by (namespace, provider, region, collector, bucket, tier, metric, outcome, status) (
+          object_storage:authoritative_sample{exporter_metric="aggregate_expected_measurements"}
+        )
+    - record: object_storage:aggregate_available_measurements
+      expr: |
+        max by (namespace, provider, region, collector, bucket, tier, metric, outcome, status) (
+          object_storage:authoritative_sample{exporter_metric="aggregate_available_measurements"}
+        )
+    - record: object_storage:aggregate_oldest_source_timestamp_seconds
+      expr: |
+        max by (namespace, provider, region, collector, bucket, tier, metric, outcome, status) (
+          object_storage:authoritative_sample{exporter_metric="aggregate_oldest_source_timestamp_seconds"}
+        )
+    - record: object_storage:aggregate_newest_source_timestamp_seconds
+      expr: |
+        max by (namespace, provider, region, collector, bucket, tier, metric, outcome, status) (
+          object_storage:authoritative_sample{exporter_metric="aggregate_newest_source_timestamp_seconds"}
+        )
+    - record: object_storage:aggregate_quota_bytes
+      expr: |
+        max by (namespace, provider, region, collector, bucket, tier, metric, outcome, status) (
+          object_storage:authoritative_sample{exporter_metric="aggregate_quota_bytes"}
+        )
+    - record: object_storage:aggregate_size_bytes
+      expr: |
+        max by (namespace, provider, region, collector, bucket, tier, metric, outcome, status) (
+          object_storage:authoritative_sample{exporter_metric="aggregate_size_bytes"}
+          and on (namespace, provider, region, collector, config_revision)
+            (object_storage:authoritative_sample{exporter_metric="aggregate_eligible",metric="size_bytes"} == 1)
+        )
+    - record: object_storage:aggregate_quota_utilization_ratio
+      expr: |
+        max by (namespace, provider, region, collector, bucket, tier, metric, outcome, status) (
+          object_storage:authoritative_sample{exporter_metric="aggregate_quota_utilization_ratio"}
+          and on (namespace, provider, region, collector, config_revision)
+            (object_storage:authoritative_sample{exporter_metric="aggregate_eligible",metric="size_bytes"} == 1)
+        )
+    - record: object_storage:aggregate_quota_remaining_bytes
+      expr: |
+        max by (namespace, provider, region, collector, bucket, tier, metric, outcome, status) (
+          object_storage:authoritative_sample{exporter_metric="aggregate_quota_remaining_bytes"}
+          and on (namespace, provider, region, collector, config_revision)
+            (object_storage:authoritative_sample{exporter_metric="aggregate_eligible",metric="size_bytes"} == 1)
+        )
+    - record: object_storage:aggregate_cost_eligible
+      expr: |
+        max by (namespace, provider, region, collector, bucket, tier, metric, outcome, status) (
+          object_storage:authoritative_sample{exporter_metric="aggregate_cost_eligible"}
+        )
+    - record: object_storage:aggregate_estimated_monthly_storage_cost_usd
+      expr: |
+        max by (namespace, provider, region, collector, bucket, tier, metric, outcome, status) (
+          object_storage:authoritative_sample{exporter_metric="aggregate_estimated_monthly_storage_cost_usd"}
+          and on (namespace, provider, region, collector, config_revision)
+            (object_storage:authoritative_sample{exporter_metric="aggregate_cost_eligible"} == 1)
+          and on (namespace, provider, region, collector, config_revision)
+            (object_storage:authoritative_sample{exporter_metric="aggregate_eligible",metric="size_bytes"} == 1)
+        )
+    - record: object_storage:aggregate_objects
+      expr: |
+        max by (namespace, provider, region, collector, bucket, tier, metric, outcome, status) (
+          object_storage:authoritative_sample{exporter_metric="aggregate_objects"}
+          and on (namespace, provider, region, collector, config_revision)
+            (object_storage:authoritative_sample{exporter_metric="aggregate_eligible",metric="objects"} == 1)
+        )
+    - record: object_storage:oci_usage_percent
+      expr: 100 * object_storage:aggregate_quota_utilization_ratio{provider="oci"}
+    - record: object_storage:missing_bucket_measurement
+      expr: |
+        group by (namespace, provider, region, collector, bucket, metric) (
+          (last_over_time(object_storage:authoritative_sample{exporter_metric="bucket_measurement_observed"}[15m]) == 0)
+            and on (namespace, config_revision) object_storage:desired_revision
+        )
+    - record: object_storage:provider_failed
+      expr: |
+        group by (namespace, provider, region, collector) (
+          object_storage:collection_outcome{outcome="failed"} == 1
+          or (
+            (object_storage:collection_success == 0)
+              and (object_storage:collection_incomplete == 0)
+              and (object_storage:last_attempt_timestamp_seconds > 0)
+          )
+        )
+    - alert: OCIObjectStorageUsageHigh
+      expr: object_storage:oci_usage_percent >= 80 and object_storage:oci_usage_percent < 90
+      for: 15m
+      labels:
+        severity: warning
+      annotations:
+        summary: OCI storage usage is {{ $value | printf "%.1f" }}% of the shared allowance
+    - alert: OCIObjectStorageUsageCritical
+      expr: object_storage:oci_usage_percent >= 90
+      for: 5m
+      labels:
+        severity: critical
+      annotations:
+        summary: OCI storage usage is {{ $value | printf "%.1f" }}% of the shared allowance
+    - alert: ObjectStorageCollectionFailed
+      expr: object_storage:provider_failed == 1
+      for: 10m
+      labels:
+        severity: warning
+      annotations:
+        summary: Object storage collection failed for {{ $labels.collector }}
+    - alert: ObjectStorageSourceStale
+      expr: |
+        max by (namespace, provider, region, collector, bucket, metric) (object_storage:cached_source_stale) == 1
+          unless on (namespace, provider, region, collector) object_storage:provider_failed
+      for: 15m
+      labels:
+        severity: warning
+      annotations:
+        summary: Stale {{ $labels.metric }} storage data for {{ $labels.bucket }}
+    - alert: ObjectStorageAggregateUnavailable
+      expr: |
+        (
+          (object_storage:aggregate_eligible == 0)
+          or label_replace(
+            (object_storage:aggregate_cost_eligible == 0)
+              and on (namespace, provider, region, collector) (object_storage:aggregate_eligible{metric="size_bytes"} == 1),
+            "metric", "monthly_storage_cost", "collector", ".*")
+        )
+          unless on (namespace, provider, region, collector) object_storage:provider_failed
+      for: 15m
+      labels:
+        severity: warning
+      annotations:
+        summary: Object storage aggregate {{ $labels.metric }} is unavailable for {{ $labels.collector }}
+    - alert: ObjectStorageAuthoritativeTargetUnavailable
+      expr: absent(object_storage:authoritative_pod{namespace="monitoring"})
+      for: 15m
+      labels:
+        severity: warning
+      annotations:
+        summary: No unique object storage exporter pod matches the desired Deployment revision
+    - alert: ObjectStorageMetricsMissing
+      expr: |
+        (
+          absent(object_storage:collection_outcome{namespace="monitoring",provider="oci",collector="monitoring"})
+          or absent(object_storage:collection_outcome{namespace="monitoring",provider="aws",collector="cloudwatch"})
+          or group by (namespace, provider, collector) (
+            absent(object_storage:aggregate_eligible{namespace="monitoring",provider="oci",collector="monitoring",metric="size_bytes"})
+            or absent(object_storage:aggregate_eligible{namespace="monitoring",provider="oci",collector="monitoring",metric="objects"})
+            or absent(object_storage:aggregate_eligible{namespace="monitoring",provider="aws",collector="cloudwatch",metric="size_bytes"})
+            or absent(object_storage:aggregate_eligible{namespace="monitoring",provider="aws",collector="cloudwatch",metric="objects"})
+          )
+        )
+          and on (namespace) object_storage:authoritative_pod
+      for: 15m
+      labels:
+        severity: warning
+      annotations:
+        summary: No complete telemetry contract from the authoritative {{ $labels.collector }} target for 15 minutes
+    - alert: ObjectStorageBucketMeasurementMissing
+      expr: object_storage:missing_bucket_measurement{provider="oci"} == 1
+      for: 3h
+      labels:
+        severity: warning
+        provider: oci
+      annotations:
+        summary: No observed {{ $labels.metric }} storage data for {{ $labels.bucket }}
+    - alert: ObjectStorageBucketMeasurementMissing
+      expr: object_storage:missing_bucket_measurement{provider="aws"} == 1
+      for: 48h
+      labels:
+        severity: warning
+        provider: aws
+      annotations:
+        summary: No observed {{ $labels.metric }} storage data for {{ $labels.bucket }}

@@ -76,3 +76,12 @@ spec:
               protocol: TCP
           serverNames:
             - slack.com
+
+    # TLS-verified archive publication to the existing CNPG cluster.
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: kube-resource-advisor
+            cnpg.io/cluster: kra
+            cnpg.io/podRole: instance
+      toPorts:
+        - ports: [{port: "5432", protocol: TCP}]

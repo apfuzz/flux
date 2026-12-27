@@ -4,6 +4,19 @@ kind: ConfigMap
 metadata:
   name: kube-resource-advisor-config
 data:
+  # Public CA certificate from kube-resource-advisor/kra-ca; update on CA rollover.
+  ca.crt: |
+    -----BEGIN CERTIFICATE-----
+    MIIBnTCCAUOgAwIBAgIRALMtgZcbatQzRs5FMebMeEYwCgYIKoZIzj0EAwIwLjEe
+    MBwGA1UECxMVa3ViZS1yZXNvdXJjZS1hZHZpc29yMQwwCgYDVQQDEwNrcmEwHhcN
+    MjYxMjIzMDI0MjMzWhcNMjcwMzIzMDI0MjMzWjAuMR4wHAYDVQQLExVrdWJlLXJl
+    c291cmNlLWFkdmlzb3IxDDAKBgNVBAMTA2tyYTBZMBMGByqGSM49AgEGCCqGSM49
+    AwEHA0IABDwGXw4CCiDrRebaOGkIRuDazsnp1BSjr65S70BJb+jME4/M9gg6Zdxu
+    KI7vIrzmALrkqpCVIhCdzfp//l21cUWjQjBAMA4GA1UdDwEB/wQEAwICBDAPBgNV
+    HRMBAf8EBTADAQH/MB0GA1UdDgQWBBSQLQdvs58Yz3hlxG3WfOq8dlkdlzAKBggq
+    hkjOPQQDAgNIADBFAiA9R6wBhz14F0AnEvdR8pe0zrkA43KSGKOsscxF+QBPIwIh
+    AIyMYHqrXeALwuCyOfZDXI1b8c7geFUB3Wyttmj1tB20
+    -----END CERTIFICATE-----
   advisor.yaml: |
     cluster: fivealive
 

@@ -25,6 +25,7 @@ spec:
           labels:
             app.kubernetes.io/name: kube-resource-advisor
             app.kubernetes.io/component: advisor
+            kra-client: assessment
         spec:
           serviceAccountName: kube-resource-advisor
           restartPolicy: Never
@@ -41,7 +42,7 @@ spec:
               type: RuntimeDefault
           containers:
             - name: kube-resource-advisor
-              image: git.gangsterkitties.com/gangsterkitties/kube-resource-advisor:v0.2.2@sha256:e5a457ed05c16f48e3cf20f3cd57be1405fc31cb49b30e80b6758360278bb9d5
+              image: git.gangsterkitties.com/gangsterkitties/kube-resource-advisor:v0.3.0-rc.3@sha256:3f0a7d53d1f70093734e876c6c058386e393612ff29618aeff5face6c464b076
               imagePullPolicy: IfNotPresent
               args:
                 - assess
@@ -49,7 +50,24 @@ spec:
                 - /etc/kube-resource-advisor/advisor.yaml
                 - --mode
                 - report_only
+                - --output-dir
+                - /var/lib/kube-resource-advisor/phase6/reports
+                - --state-dir
+                - /var/lib/kube-resource-advisor/phase6/state
+                - --publish-source
+                - scheduled
+                - --report-base-url
+                - https://kra.gangsterkitties.com
               env:
+                - name: KRA_SCHEDULED_JOB_NAME
+                  valueFrom:
+                    fieldRef:
+                      fieldPath: metadata.labels['batch.kubernetes.io/job-name']
+                - name: KRA_DATABASE_URL
+                  valueFrom:
+                    secretKeyRef:
+                      name: kra-scheduled-writer
+                      key: KRA_DATABASE_URL
                 - name: LLAMA_API_KEY
                   valueFrom:
                     secretKeyRef:

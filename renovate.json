@@ -28,7 +28,17 @@
     "infrastructure/base/infra-stage1/local-path-provisioner/kustomization.yaml",
     "infrastructure/base/infra-stage1/plugin-barman-cloud/release.yaml",
     "infrastructure/base/infra-stage3/traefik/release.yaml",
-    "infrastructure/base/infra-stage3/traefik/repository.yaml"
+    "infrastructure/base/infra-stage3/traefik/repository.yaml",
+    "apps/base/external-secrets/release.yaml",
+    "apps/base/external-secrets/repository.yaml",
+    "infrastructure/base/infra-stage1/cert-manager/release.yaml",
+    "infrastructure/base/infra-stage1/cert-manager/repository.yaml",
+    "infrastructure/base/infra-stage1/longhorn/release.yaml",
+    "infrastructure/base/infra-stage1/longhorn/repository.yaml",
+    "infrastructure/base/infra-stage3/cilium/release.yaml",
+    "infrastructure/base/infra-stage3/cilium/repository.yaml",
+    "infrastructure/base/infra-stage3/external-dns/release.yaml",
+    "infrastructure/base/infra-stage3/external-dns/repository.yaml"
   ],
   "flux": {
     "managerFilePatterns": [
@@ -36,7 +46,10 @@
       "apps/base/{loki,openbao,roundcube}/{release,repository}.yaml",
       "infrastructure/base/infra-stage1/cloudnative-pg/{release,repository}.yaml",
       "infrastructure/base/infra-stage1/plugin-barman-cloud/release.yaml",
-      "infrastructure/base/infra-stage3/traefik/{release,repository}.yaml"
+      "infrastructure/base/infra-stage3/traefik/{release,repository}.yaml",
+      "apps/base/external-secrets/{release,repository}.yaml",
+      "infrastructure/base/infra-stage1/{cert-manager,longhorn}/{release,repository}.yaml",
+      "infrastructure/base/infra-stage3/{cilium,external-dns}/{release,repository}.yaml"
     ]
   },
   "kubernetes": {

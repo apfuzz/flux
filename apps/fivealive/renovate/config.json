@@ -4,6 +4,7 @@
   "repositories": [
     "gangsterkitties/ansible",
     "gangsterkitties/docker",
+    "gangsterkitties/flux",
     "gangsterkitties/podman",
     "gangsterkitties/terraform"
   ],

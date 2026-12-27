@@ -1,0 +1,96 @@
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: kra-web
+  namespace: kube-resource-advisor
+  annotations:
+    secret.reloader.stakater.com/reload: kra-web,kra-reader
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: kra-web
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: kra-web
+        kra-client: web
+    spec:
+      automountServiceAccountToken: false
+      enableServiceLinks: false
+      nodeSelector:
+        kubernetes.io/arch: arm64
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        runAsGroup: 1000
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: web
+          image: git.gangsterkitties.com/gangsterkitties/kube-resource-advisor:v0.3.0-rc.2@sha256:59594126d06bd398618b8ab90865696a57f126899802fa3bcef84d3cc089e49f
+          command: [kra-web]
+          args: [--host, 0.0.0.0, --port, "8000"]
+          ports:
+            - name: http
+              containerPort: 8000
+          env:
+            - name: KRA_WEB_PUBLIC_URL
+              value: https://kra.gangsterkitties.com
+            - name: KRA_WEB_DEX_ISSUER
+              value: https://dex.gangsterkitties.com/dex
+            - name: KRA_WEB_DEX_CLIENT_ID
+              value: kube-resource-advisor
+            - name: KRA_WEB_ALLOWED_GROUP
+              value: admins
+            - name: KRA_WEB_DEX_CLIENT_SECRET
+              valueFrom:
+                secretKeyRef:
+                  name: kra-web
+                  key: dex-client-secret
+            - name: KRA_WEB_SESSION_SECRET
+              valueFrom:
+                secretKeyRef:
+                  name: kra-web
+                  key: session-secret
+            - name: KRA_DATABASE_URL
+              valueFrom:
+                secretKeyRef:
+                  name: kra-reader
+                  key: KRA_DATABASE_URL
+          livenessProbe:
+            httpGet:
+              path: /livez
+              port: http
+            periodSeconds: 10
+          readinessProbe:
+            httpGet:
+              path: /readyz
+              port: http
+            periodSeconds: 10
+            timeoutSeconds: 5
+          resources:
+            requests:
+              cpu: 100m
+              memory: 256Mi
+            limits:
+              memory: 512Mi
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: [ALL]
+          volumeMounts:
+            - name: database-ca
+              mountPath: /etc/kra/ca
+              readOnly: true
+      volumes:
+        - name: database-ca
+          secret:
+            secretName: kra-ca
+            items:
+              - key: ca.crt
+                path: ca.crt

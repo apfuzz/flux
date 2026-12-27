@@ -28,6 +28,7 @@ resources:
   - ./kps
   - ./kube-resource-advisor
   - ./kra-database
+  - ./kra-web
   - ./object-storage-exporter
   - ./kubelet-serving-cert-approver
   - ./loki

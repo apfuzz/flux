@@ -10,7 +10,6 @@ resources:
   - ../base/thanos
   - ./external-secrets
   - ./flux
-  # - ./keycloak-config
 patches:
   - path: external-secrets.yaml
     target:

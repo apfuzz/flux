@@ -52,6 +52,7 @@ spec:
       limits:
         memory: 1Gi
     volumeClaim:
+      dataStorage: 10Gi
       storageClassName: longhorn
     environment:
       GOOGLE_APPLICATION_CREDENTIALS: /var/run/gcp/credentials.json

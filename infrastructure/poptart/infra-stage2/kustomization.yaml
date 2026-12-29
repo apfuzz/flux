@@ -12,3 +12,15 @@ patches:
       kind: ClusterIssuer
       name: letsencrypt
       namespace: cert-manager
+  - patch: |
+      - op: add
+        path: /spec/privateKey
+        value:
+          algorithm: ECDSA
+          size: 384
+          encoding: PKCS8
+          rotationPolicy: Always
+    target:
+      kind: Certificate
+      name: wildcard
+      namespace: cert-manager

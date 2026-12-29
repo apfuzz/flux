@@ -57,6 +57,7 @@ spec:
             K8S-Logging.Exclude  On
             Cache_Use_Docker_Id  On
             Kube_Meta_Cache_TTL  300s
+            Buffer_Size          64k
 
         [FILTER]
             Name    modify

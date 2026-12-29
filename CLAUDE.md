@@ -61,6 +61,15 @@ Still silent after all three: a patch file listed under `resources:` (see `READM
 - Never wait in the foreground (`sleep`, polling loops): run the wait in the background and say what is being waited on.
 - Secrets are never committed in plaintext. They come from Vault via External Secrets Operator: `ClusterSecretStore` named `vault-backend` (per-cluster under `apps/<name>/external-secrets/css.yaml`) with a per-cluster Kubernetes auth mount (`eso-poptart`, etc.).
 
+## Evidence
+
+No assumptions, no inferences. Every claim about what a chart, manifest, binary, or cluster does must come from a source actually read in this session: the file, the chart tarball (`helm pull` for the exact version), the upstream docs, or live object output.
+
+- Read the source before explaining behaviour. For Helm, pull the exact chart version and read its `values.yaml` and `templates/`; do not describe chart defaults from memory.
+- Check that a search or command actually ran. A failed `grep`/`grep`-like command is not evidence of absence, and suppressing stderr hides that it never ran. Re-run and read the error before concluding anything.
+- Do not present an invented value as a restored one. Say which number came from a source and which you chose, and why.
+- When a claim turns out to be wrong, restate the mechanism from evidence rather than reframing the original guess.
+
 ## Network policies
 
 fivealive only, Cilium, allowlist per workload: one policy per component beside its app directory (or `apps/fivealive/network-policies/` when it belongs to no app), selecting pods by their labels, with ingress and egress rules derived from observed Hubble flows rather than guesses. Adding any egress rule flips that pod to deny-by-default egress, so land the allowlist in the same change.

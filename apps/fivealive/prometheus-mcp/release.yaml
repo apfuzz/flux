@@ -1,0 +1,88 @@
+---
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: prometheus-mcp
+  namespace: prometheus-mcp
+spec:
+  releaseName: prometheus-mcp
+  interval: 15m
+  timeout: 5m
+  chartRef:
+    kind: OCIRepository
+    name: prometheus-mcp
+  driftDetection:
+    mode: enabled
+  test:
+    # The upstream hook expects an initialized MCP session and runs from a separate pod.
+    enable: false
+  postRenderers:
+    - kustomize:
+        patches:
+          - target:
+              kind: Deployment
+              name: prometheus-mcp
+            patch: |
+              # Keep a single session owner during upgrades. Clients reconnect after replacement.
+              - op: add
+                path: /spec/strategy
+                value:
+                  type: Recreate
+              - op: add
+                path: /spec/template/spec/automountServiceAccountToken
+                value: false
+  values:
+    fullnameOverride: prometheus-mcp
+    replicaCount: 1
+    image:
+      repository: ghcr.io/tjhop/prometheus-mcp-server
+      # The chart renders repository:tag, so include the digest in the tag value.
+      tag: v0.18.0@sha256:f36084c0b510b8cfb43e03cdaaa83011f3618884b37a4ffe89a46f6241ada0fc
+    prometheus:
+      backend: thanos
+      url: http://thanos-query.monitoring.svc.cluster.local:9090
+      timeout: 30s
+      truncationLimit: 200
+    mcp:
+      transport: http
+      # In v0.18.0 the native Thanos backend supplies its own toolset, including list_stores.
+      tools: [all]
+      enableToonOutput: false
+      enableClientLogging: false
+    docs:
+      autoUpdate: false
+    tsdbAdmin:
+      # Thanos still advertises these tools in v0.18.0, but their handlers reject calls.
+      enabled: false
+    ingress:
+      enabled: false
+    service:
+      type: ClusterIP
+      port: 8080
+    serviceAccount:
+      create: true
+      automountServiceAccountToken: false
+    podSecurityContext:
+      runAsNonRoot: true
+      runAsUser: 65534
+      runAsGroup: 65534
+      seccompProfile:
+        type: RuntimeDefault
+    containerSecurityContext:
+      readOnlyRootFilesystem: true
+      allowPrivilegeEscalation: false
+      capabilities:
+        drop:
+          - ALL
+    resources:
+      requests:
+        cpu: 25m
+        memory: 128Mi
+      limits:
+        cpu: 250m
+        memory: 256Mi
+    serviceMonitor:
+      enabled: true
+      labels:
+        release: kps
+      interval: 60s

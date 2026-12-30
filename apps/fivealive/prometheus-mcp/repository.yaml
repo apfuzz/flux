@@ -1,0 +1,15 @@
+---
+apiVersion: source.toolkit.fluxcd.io/v1
+kind: OCIRepository
+metadata:
+  name: prometheus-mcp
+  namespace: prometheus-mcp
+spec:
+  interval: 24h
+  layerSelector:
+    mediaType: application/vnd.cncf.helm.chart.content.v1.tar+gzip
+    operation: copy
+  ref:
+    # Chart version 0.18.0
+    digest: sha256:f90202f558de5f53ce67f0bdd4fd577c9b2a074ec0f9db79d2f2050d2b5ac15b
+  url: oci://ghcr.io/tjhop/charts/prometheus-mcp-server

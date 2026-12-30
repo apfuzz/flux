@@ -15,10 +15,14 @@ spec:
       podDisruptionBudget:
         enabled: true
         minAvailable: 1
-      topologySpreadConstraints:
-        - maxSkew: 1
-          topologyKey: kubernetes.io/hostname
-          whenUnsatisfiable: ScheduleAnyway
+      affinity:
+        podAntiAffinity:
+          requiredDuringSchedulingIgnoredDuringExecution:
+            - topologyKey: kubernetes.io/hostname
+              labelSelector:
+                matchLabels:
+                  app.kubernetes.io/name: webhook
+                  app.kubernetes.io/instance: cert-manager
       resources:
         limits:
           memory: 64Mi
@@ -29,10 +33,14 @@ spec:
       podDisruptionBudget:
         enabled: true
         minAvailable: 1
-      topologySpreadConstraints:
-        - maxSkew: 1
-          topologyKey: kubernetes.io/hostname
-          whenUnsatisfiable: ScheduleAnyway
+      affinity:
+        podAntiAffinity:
+          requiredDuringSchedulingIgnoredDuringExecution:
+            - topologyKey: kubernetes.io/hostname
+              labelSelector:
+                matchLabels:
+                  app.kubernetes.io/name: cainjector
+                  app.kubernetes.io/instance: cert-manager
       resources:
         limits:
           memory: 256Mi

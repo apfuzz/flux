@@ -34,6 +34,7 @@ resources:
   - ./loki
   - ./network-policies
   - ./openbao
+  - ./prometheus-mcp
   - ./roundcube
   - ./reflector
   - ./renovate

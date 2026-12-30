@@ -46,3 +46,14 @@ spec:
         - ports:
             - port: "9090"
               protocol: TCP
+
+    # Prometheus MCP queries and store discovery (Thanos HTTP API)
+    - fromEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: prometheus-mcp
+            k8s:app.kubernetes.io/name: prometheus-mcp-server
+            k8s:app.kubernetes.io/instance: prometheus-mcp
+      toPorts:
+        - ports:
+            - port: "9090"
+              protocol: TCP

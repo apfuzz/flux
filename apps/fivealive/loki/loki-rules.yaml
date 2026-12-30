@@ -28,3 +28,27 @@ data:
             annotations:
               summary: "NVMe controller failure on {{ $labels.talos_server }}"
               description: "Talos kernel logs indicate an NVMe controller timeout/reset or failed recovery on {{ $labels.talos_server }}."
+  kube-resource-advisor.yaml: |
+    groups:
+      - name: kube-resource-advisor
+        interval: 1m
+        rules:
+          - alert: KubeResourceAdvisorAssessmentStopped
+            expr: |
+              sum by (assessment_job) (
+                count_over_time(
+                  {job="fluent-bit", namespace="monitoring", container="kube-resource-advisor"}
+                    |= "run_finished"
+                    | json run_event="event", run_status="status", assessment_job="kubernetes.labels[\"batch.kubernetes.io/job-name\"]"
+                    | __error__=""
+                    | run_event="run_finished"
+                    | run_status="stopped"
+                    | assessment_job=~"kube-resource-advisor-[0-9]+"
+                  [15m]
+                )
+              ) > 0
+            labels:
+              severity: warning
+            annotations:
+              summary: "Scheduled KRA assessment stopped in {{ $labels.assessment_job }}"
+              description: "The kube-resource-advisor Job recorded a stopped assessment. Check its run_finished log and archived report for the termination reason."

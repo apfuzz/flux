@@ -17,8 +17,7 @@ spec:
             - port: "10250"
               protocol: TCP
 
-    # Kubelet probes (/livez, /healthz on healthcheck). host is the local
-    # kubelet, remote-node the kubelet on the node hosting the other replica.
+    # Kubelet probes (/livez, /healthz on healthcheck) from either replica's node
     - fromEntities:
         - host
         - remote-node

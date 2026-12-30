@@ -13,9 +13,7 @@
   "requireConfig": "required",
   "binarySource": "install",
   "allowedCommands": [],
-  "force": {
-    "automerge": false
-  },
+  "automerge": false,
   "minimumReleaseAge": "7 days",
   "prConcurrentLimit": 5
 }

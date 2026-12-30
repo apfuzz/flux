@@ -17,9 +17,10 @@ spec:
             - port: "10250"
               protocol: TCP
 
-    # Kubelet probes (/livez, /healthz on healthcheck)
+    # Kubelet probes (/livez, /healthz on healthcheck) from either replica's node
     - fromEntities:
         - host
+        - remote-node
       toPorts:
         - ports:
             - port: "6080"

@@ -8,9 +8,10 @@ spec:
       app.kubernetes.io/name: cert-manager
 
   ingress:
-    # Kubelet probes (/livez on http-healthz)
+    # Kubelet probes (/livez on http-healthz) from either replica's node
     - fromEntities:
         - host
+        - remote-node
       toPorts:
         - ports:
             - port: "9403"

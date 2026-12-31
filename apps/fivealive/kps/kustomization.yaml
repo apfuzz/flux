@@ -12,7 +12,9 @@ resources:
   - node-exporter-ingress-policy.yaml
   - operator-ingress-policy.yaml
   - prometheus-ingress-policy.yaml
+  - thanos-compactor-ingress-policy.yaml
   - thanos-query-ingress-policy.yaml
+  - thanos-storegateway-ingress-policy.yaml
 configMapGenerator:
   - name: agent-router-dashboard
     files:

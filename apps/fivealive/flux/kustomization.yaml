@@ -7,3 +7,4 @@ resources:
   - flux-controllers-ingress-policy.yaml
   - flux-operator-ingress-policy.yaml
   - kra-chart-artifact-ingress.yaml
+  - source-controller-kra-artifacts-ingress-policy.yaml

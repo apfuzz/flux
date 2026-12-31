@@ -9,6 +9,7 @@ resources:
   - storage-inhibition.yaml
   # Local Prometheus test fixture: tests/promtool.test.yml
   - network-policy.yaml
+  - object-storage-exporter-ingress-egress-policy.yaml
 configMapGenerator:
   - name: object-storage-exporter
     files:

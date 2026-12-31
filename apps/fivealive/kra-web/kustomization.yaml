@@ -6,5 +6,6 @@ resources:
   - service.yaml
   - route.yaml
   - network.yaml
+  - kra-web-ingress-egress-policy.yaml
   - secrets.yaml
   - monitor.yaml

@@ -1,0 +1,51 @@
+---
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: kra-web-ingress-egress
+  namespace: kube-resource-advisor
+spec:
+  endpointSelector:
+    matchLabels:
+      app.kubernetes.io/name: kra-web
+  ingress:
+    - fromEntities: [ingress, host]
+      toPorts:
+        - ports: [{port: "8000", protocol: TCP}]
+    - fromEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: monitoring
+            k8s:app.kubernetes.io/name: prometheus
+            k8s:app.kubernetes.io/instance: kps-prometheus
+      toPorts:
+        - ports: [{port: "8000", protocol: TCP}]
+  egress:
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: kube-system
+            k8s:k8s-app: kube-dns
+      toPorts:
+        - ports: [{port: "53", protocol: ANY}]
+          rules:
+            dns:
+              - matchPattern: "*"
+    - toEndpoints:
+        - matchLabels:
+            cnpg.io/cluster: kra
+            cnpg.io/podRole: instance
+      toPorts:
+        - ports: [{port: "5432", protocol: TCP}]
+    # The public issuer uses the Traefik LoadBalancer and may translate to
+    # the Traefik pod's secure port before policy enforcement.
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: traefik
+            k8s:app.kubernetes.io/name: traefik
+      toPorts:
+        - ports: [{port: "8443", protocol: TCP}]
+          serverNames: [dex.gangsterkitties.com]
+    - toFQDNs:
+        - matchName: dex.gangsterkitties.com
+      toPorts:
+        - ports: [{port: "443", protocol: TCP}]
+          serverNames: [dex.gangsterkitties.com]

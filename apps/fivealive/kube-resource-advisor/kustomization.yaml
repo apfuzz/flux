@@ -10,4 +10,5 @@ resources:
   - pvc.yaml
   - cronjob.yaml
   - network-policy.yaml
+  - kube-resource-advisor-ingress-egress-policy.yaml
   - alerts.yaml

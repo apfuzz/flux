@@ -1,0 +1,20 @@
+---
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: kra-admin-ingress-egress
+  namespace: kube-resource-advisor
+spec:
+  endpointSelector:
+    matchLabels:
+      kra-client: admin
+  ingressDeny:
+    - {}
+  egress:
+    # DNS is already allowed cluster-wide.
+    - toEndpoints:
+        - matchLabels:
+            cnpg.io/cluster: kra
+            cnpg.io/podRole: instance
+      toPorts:
+        - ports: [{port: "5432", protocol: TCP}]

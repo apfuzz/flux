@@ -5,6 +5,8 @@ resources:
   - namespace.yaml
   - secrets.yaml
   - network.yaml
+  - kra-postgres-ingress-egress-policy.yaml
+  - kra-admin-ingress-egress-policy.yaml
   - objectstore.yaml
   - cluster.yaml
   - schedule.yaml

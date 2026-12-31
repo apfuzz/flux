@@ -7,7 +7,9 @@ resources:
   - release.yaml
   - route.yaml
   - network.yaml
+  - prometheus-mcp-ingress-egress-policy.yaml
   - tunnel-secret.yaml
   - tunnel-deployment.yaml
   - tunnel-monitoring.yaml
   - tunnel-network.yaml
+  - openai-tunnel-client-ingress-egress-policy.yaml

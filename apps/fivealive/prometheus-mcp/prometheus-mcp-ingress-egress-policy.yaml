@@ -1,0 +1,50 @@
+---
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: prometheus-mcp-ingress-egress
+  namespace: prometheus-mcp
+spec:
+  endpointSelector:
+    matchLabels:
+      app.kubernetes.io/name: prometheus-mcp-server
+      app.kubernetes.io/instance: prometheus-mcp
+  ingress:
+    # Gateway API traffic and node-local kubelet probes.
+    - fromEntities:
+        - ingress
+        - host
+      toPorts:
+        - ports:
+            - port: "8080"
+              protocol: TCP
+    - fromEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: monitoring
+            k8s:app.kubernetes.io/name: prometheus
+            k8s:app.kubernetes.io/instance: kps-prometheus
+      toPorts:
+        - ports:
+            - port: "8080"
+              protocol: TCP
+    # Dedicated Secure MCP Tunnel poller.
+    - fromEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: prometheus-mcp
+            k8s:app.kubernetes.io/name: openai-tunnel-client
+      toPorts:
+        - ports:
+            - port: "8080"
+              protocol: TCP
+  egress:
+    # CoreDNS is already allowed by the allow-egress-dns clusterwide policy.
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: monitoring
+            k8s:app.kubernetes.io/name: thanos
+            k8s:app.kubernetes.io/instance: thanos
+            k8s:app.kubernetes.io/component: query
+      toPorts:
+        - ports:
+            - port: "9090"
+              protocol: TCP

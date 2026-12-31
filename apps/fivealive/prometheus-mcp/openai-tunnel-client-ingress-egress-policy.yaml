@@ -1,0 +1,60 @@
+---
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: openai-tunnel-client-ingress-egress
+  namespace: prometheus-mcp
+spec:
+  endpointSelector:
+    matchLabels:
+      app.kubernetes.io/name: openai-tunnel-client
+  ingress:
+    - fromEntities:
+        - host
+      toPorts:
+        - ports:
+            - port: "8080"
+              protocol: TCP
+    - fromEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: monitoring
+            k8s:app.kubernetes.io/name: prometheus
+            k8s:app.kubernetes.io/instance: kps-prometheus
+      toPorts:
+        - ports:
+            - port: "8080"
+              protocol: TCP
+  egress:
+    # The allow-egress-dns CCNP allows CoreDNS at L4. This rule adds DNS
+    # proxy visibility so Cilium can populate the FQDN policy.
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: kube-system
+            k8s:k8s-app: kube-dns
+      toPorts:
+        - ports:
+            - port: "53"
+              protocol: UDP
+            - port: "53"
+              protocol: TCP
+          rules:
+            dns:
+              - matchName: api.openai.com
+              - matchName: prometheus-mcp.prometheus-mcp.svc.cluster.local
+    - toFQDNs:
+        - matchName: api.openai.com
+      toPorts:
+        - ports:
+            - port: "443"
+              protocol: TCP
+          serverNames:
+            - api.openai.com
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: prometheus-mcp
+            k8s:app.kubernetes.io/name: prometheus-mcp-server
+            k8s:app.kubernetes.io/instance: prometheus-mcp
+      toPorts:
+        - ports:
+            - port: "8080"
+              protocol: TCP

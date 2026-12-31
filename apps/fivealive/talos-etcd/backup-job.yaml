@@ -3,7 +3,8 @@ kind: CronJob
 metadata:
   name: backup-etcd
 spec:
-  schedule: "0 4 * * *"
+  schedule: "0 1 * * *"
+  timeZone: America/New_York
   jobTemplate:
     spec:
       template:

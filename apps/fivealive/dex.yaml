@@ -8,11 +8,14 @@ spec:
     podDisruptionBudget:
       enabled: true
       minAvailable: 1
-    # One pod per worker so a node loss cannot take out both replicas
-    topologySpreadConstraints:
-      - maxSkew: 1
-        topologyKey: kubernetes.io/hostname
-        whenUnsatisfiable: ScheduleAnyway
+    affinity:
+      podAntiAffinity:
+        requiredDuringSchedulingIgnoredDuringExecution:
+          - topologyKey: kubernetes.io/hostname
+            labelSelector:
+              matchLabels:
+                app.kubernetes.io/name: dex
+                app.kubernetes.io/instance: dex
     deploymentAnnotations:
       secret.reloader.stakater.com/reload: dex-config
     ingress:

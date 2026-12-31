@@ -4,6 +4,7 @@ kind: Kustomization
 namespace: longhorn
 resources:
   - longhorn-manager-ingress-policy.yaml
+  - longhorn-instance-manager-ingress-policy.yaml
   - longhorn-csi-plugin-ingress-policy.yaml
   - longhorn-ui-ingress-policy.yaml
   - prometheus-alert-rules.yaml

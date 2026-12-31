@@ -1,0 +1,42 @@
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: thanos-storegateway-ingress
+spec:
+  endpointSelector:
+    matchLabels:
+      app.kubernetes.io/name: thanos
+      app.kubernetes.io/instance: thanos
+      app.kubernetes.io/component: storegateway
+
+  ingress:
+    # Kubelet startup, readiness and liveness probes
+    - fromEntities:
+        - host
+      toPorts:
+        - ports:
+            - port: "10902"
+              protocol: TCP
+
+    # Prometheus scraping (storegateway ServiceMonitor, http)
+    - fromEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: monitoring
+            k8s:app.kubernetes.io/name: prometheus
+            k8s:app.kubernetes.io/instance: kps-prometheus
+      toPorts:
+        - ports:
+            - port: "10902"
+              protocol: TCP
+
+    # Thanos Query Store API (gRPC)
+    - fromEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: monitoring
+            k8s:app.kubernetes.io/name: thanos
+            k8s:app.kubernetes.io/instance: thanos
+            k8s:app.kubernetes.io/component: query
+      toPorts:
+        - ports:
+            - port: "10901"
+              protocol: TCP

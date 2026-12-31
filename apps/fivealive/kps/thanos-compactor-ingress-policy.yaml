@@ -1,0 +1,30 @@
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: thanos-compactor-ingress
+spec:
+  endpointSelector:
+    matchLabels:
+      app.kubernetes.io/name: thanos
+      app.kubernetes.io/instance: thanos
+      app.kubernetes.io/component: compactor
+
+  ingress:
+    # Kubelet startup, readiness and liveness probes
+    - fromEntities:
+        - host
+      toPorts:
+        - ports:
+            - port: "10902"
+              protocol: TCP
+
+    # Prometheus scraping (compactor ServiceMonitor, http)
+    - fromEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: monitoring
+            k8s:app.kubernetes.io/name: prometheus
+            k8s:app.kubernetes.io/instance: kps-prometheus
+      toPorts:
+        - ports:
+            - port: "10902"
+              protocol: TCP

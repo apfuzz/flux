@@ -1,0 +1,40 @@
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: longhorn-instance-manager-ingress
+  namespace: longhorn
+spec:
+  endpointSelector:
+    matchLabels:
+      longhorn.io/component: instance-manager
+      longhorn.io/data-engine: v1
+
+  ingress:
+    # Longhorn Manager RPC services, including the engine proxy
+    - fromEndpoints:
+        - matchLabels:
+            k8s:app: longhorn-manager
+      toPorts:
+        - ports:
+            - port: "8500"
+              endPort: 8504
+              protocol: TCP
+
+    # Longhorn 1.12.2 v1 process range including rebuilds (20001-30000 is SPDK)
+    - fromEndpoints:
+        - matchLabels:
+            k8s:longhorn.io/component: instance-manager
+            k8s:longhorn.io/data-engine: v1
+      toPorts:
+        - ports:
+            - port: "10000"
+              endPort: 20000
+              protocol: TCP
+
+    # The v1 block device uses the attachment node's local iSCSI initiator
+    - fromEntities:
+        - host
+      toPorts:
+        - ports:
+            - port: "3260"
+              protocol: TCP

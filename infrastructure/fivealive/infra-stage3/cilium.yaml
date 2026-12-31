@@ -45,6 +45,17 @@ spec:
         requests:
           memory: 128Mi
     operator:
+      replicas: 2
+      podDisruptionBudget:
+        enabled: true
+        maxUnavailable: 1
+      affinity:
+        podAntiAffinity:
+          requiredDuringSchedulingIgnoredDuringExecution:
+            - labelSelector:
+                matchLabels:
+                  io.cilium/app: operator
+              topologyKey: kubernetes.io/hostname
       resources:
         limits:
           memory: 256Mi

@@ -45,6 +45,11 @@ spec:
                     secretKeyRef:
                       name: renovate-token
                       key: RENOVATE_GITHUB_COM_TOKEN
+                - name: RENOVATE_GIT_PRIVATE_KEY
+                  valueFrom:
+                    secretKeyRef:
+                      name: renovate-token
+                      key: RENOVATE_GIT_PRIVATE_KEY
               resources:
                 requests:
                   cpu: 250m

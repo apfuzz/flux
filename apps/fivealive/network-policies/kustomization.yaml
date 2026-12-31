@@ -4,5 +4,6 @@ kind: Kustomization
 resources:
   - coredns-egress-policy.yaml
   - coredns-ingress-policy.yaml
+  - default-deny-ingress-policy.yaml
   - headlamp-ingress-policy.yaml
   - metrics-server-ingress-policy.yaml

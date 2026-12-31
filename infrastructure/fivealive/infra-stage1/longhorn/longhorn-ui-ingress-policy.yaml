@@ -6,7 +6,7 @@ metadata:
 spec:
   endpointSelector:
     matchLabels:
-      app.kubernetes.io/name: longhorn-ui
+      app: longhorn-ui
 
   ingress:
     # cilium-gateway (longhorn.gangsterkitties.com, HTTPRoute to longhorn-frontend:80)

@@ -13,7 +13,7 @@ spec:
   chart:
     spec:
       chart: external-dns
-      version: "1.22.0"
+      version: "1.24.0"
       sourceRef:
         kind: HelmRepository
         name: external-dns
@@ -36,7 +36,7 @@ spec:
     extraArgs:
       - --rfc2136-host=10.0.100.2
       - --rfc2136-port=53
-      - --rfc2136-tsig-axfr
+      - --rfc2136-axfr
       - --rfc2136-tsig-secret-alg=hmac-sha256
       - --rfc2136-zone=gangsterkitties.com
     env:

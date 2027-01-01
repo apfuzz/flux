@@ -23,6 +23,7 @@ spec:
     injector:
       enabled: false
     server:
+      configAnnotation: true
       updateStrategyType: RollingUpdate
       gateway:
         httpRoute:
@@ -74,7 +75,16 @@ spec:
             }
 
             service_registration "kubernetes" {}
-            unsafe_allow_api_audit_creation = true
+            audit "file" "to-stdout" {
+              description = "Send audit events to the container log"
+              options {
+                file_path = "stdout"
+                format = "json"
+                log_raw = "false"
+                hmac_accessor = "true"
+                elide_list_responses = "true"
+              }
+            }
 
             plugin_directory = "/openbao/plugins"
 

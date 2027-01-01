@@ -65,6 +65,7 @@ spec:
         - --log.level=info
         - --log.format=logfmt
         - --consistency-delay=30m
+        - --debug.max-compaction-level=3
       vpa:
         enabled: false
       serviceMonitor:

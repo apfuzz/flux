@@ -1,0 +1,29 @@
+---
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: kps
+  namespace: monitoring
+spec:
+  values:
+    grafana:
+      sidecar:
+        datasources:
+          url: http://thanos-query.monitoring.svc.cluster.local:9090
+          extraJsonData:
+            prometheusType: Thanos
+    prometheus:
+      prometheusSpec:
+        thanos:
+          objectStorageConfig:
+            existingSecret:
+              name: aws-thanos
+              key: objstore.yml
+          resources:
+            requests:
+              cpu: 50m
+              memory: 128Mi
+      thanosService:
+        enabled: true
+      thanosServiceMonitor:
+        enabled: true

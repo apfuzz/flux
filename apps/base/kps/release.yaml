@@ -209,10 +209,6 @@ spec:
           folderAnnotation: grafana_folder
           provider:
             foldersFromFilesStructure: true
-        datasources:
-          url: http://thanos-query.monitoring.svc.cluster.local:9090
-          extraJsonData:
-            prometheusType: Thanos
     kubeProxy:
       enabled: false
     prometheus:
@@ -224,12 +220,3 @@ spec:
               namespace: cilium
               sectionName: https
       prometheusSpec:
-        thanos:
-          objectStorageConfig:
-            existingSecret:
-              name: aws-thanos
-              key: objstore.yml
-      thanosService:
-        enabled: true
-      thanosServiceMonitor:
-        enabled: true

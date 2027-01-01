@@ -20,9 +20,9 @@ spec:
     template:
       type: Opaque
       data:
-        objstore.yml: |
+        objstore.yml: |-
           type: S3
-          prefix: REPLACE_ME
+          prefix: fivealive
           config:
             bucket: thanos-266798532288-us-east-1-an
             endpoint: s3.us-east-1.amazonaws.com

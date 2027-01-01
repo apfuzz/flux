@@ -53,32 +53,3 @@ patches:
       kind: Provider
       name: slack-bot
       namespace: flux-system
-
-  # Poptart uses local Prometheus; remove shared Thanos integration.
-  - patch: |
-      - op: remove
-        path: /spec/values/prometheus/prometheusSpec/thanos
-      - op: remove
-        path: /spec/values/prometheus/thanosService
-      - op: remove
-        path: /spec/values/prometheus/thanosServiceMonitor
-      - op: remove
-        path: /spec/values/grafana/sidecar/datasources/url
-      - op: remove
-        path: /spec/values/grafana/sidecar/datasources/extraJsonData/prometheusType
-    target:
-      kind: HelmRelease
-      name: kps
-      namespace: monitoring
-
-  - patch: |
-      apiVersion: external-secrets.io/v1
-      kind: ExternalSecret
-      metadata:
-        name: aws-thanos
-        namespace: monitoring
-      $patch: delete
-    target:
-      kind: ExternalSecret
-      name: aws-thanos
-      namespace: monitoring

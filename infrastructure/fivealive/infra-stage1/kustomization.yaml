@@ -13,6 +13,7 @@ resources:
   - ./cert-manager
   - ./cnpg-system
   - ./longhorn
+  - ./rbac
 patches:
   - path: cert-manager.yaml
     target:

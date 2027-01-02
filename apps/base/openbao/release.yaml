@@ -48,9 +48,10 @@ spec:
         enabled: false
       ha:
         enabled: true
-        replicas: 1
+        replicas: 3
         disruptionBudget:
-          enabled: false
+          enabled: true
+          maxUnavailable: 1
         raft:
           enabled: true
           config: |
